@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If this helps your work, please cite the paper."
+title: "Imagine2Servo: interactive arm simulator"
+type: software
+authors:
+  - { given-names: "M. Nomaan", family-names: Qureshi }
+url: "https://qureshinomaan.github.io/papers/imagine2servo/"
+preferred-citation:
+  type: conference-paper
+  title: "Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks"
+  authors:
+    - { given-names: Pranjali, family-names: Pathre }
+    - { given-names: Gunjan, family-names: Gupta }
+    - { given-names: "M. Nomaan", family-names: Qureshi }
+    - { given-names: Mandyam, family-names: Brunda }
+    - { given-names: Samarth, family-names: Brahmbhatt }
+    - { given-names: "K. Madhava", family-names: Krishna }
+  collection-title: "2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)"
+  year: 2024
+  start: 13466
+  end: 13472
+  doi: "10.1109/IROS58592.2024.10802688"

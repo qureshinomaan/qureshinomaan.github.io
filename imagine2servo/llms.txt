@@ -1,0 +1,98 @@
+# Imagine2Servo: imagine the goal, then servo to it
+
+> A live robot arm for "Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks" (IROS 2024, Oral) by Pranjali Pathre, Gunjan Gupta, M. Nomaan Qureshi, Mandyam Brunda, Samarth Brahmbhatt and K. Madhava Krishna. An image-editing diffusion model draws the next view the robot should see, and visual servoing moves the robot until the camera sees it.
+
+- Paper page: https://qureshinomaan.github.io/papers/imagine2servo/
+- arXiv: https://arxiv.org/abs/2410.12432
+- DOI: https://doi.org/10.1109/IROS58592.2024.10802688
+- Research code for goal generation: https://github.com/pranjali-pathre/Imagine2Servo
+- Servoing controller, one Python or JavaScript file: https://qureshinomaan.github.io/rtvs/llms.txt
+
+The arm on the page is a simplified model written for the web. It is not the paper's code and produces no results from the paper. No diffusion model runs there: its built-in goals are rendered. You can supply generated ones yourself, as described below.
+
+## Drive the arm, for agents with a browser
+
+Open https://qureshinomaan.github.io/papers/imagine2servo/ . It needs WebGL 2. Everything is on `window.imagine2servo`; browsers with WebMCP also see the tools `imagine2servo_state`, `_run`, `_image`, `_servo_to_image`, `_move`, `_grip`, `_reset` and `_cite`.
+
+- `await imagine2servo.start()`: load the arm (about 1 MB) and return the state
+- `imagine2servo.state()`: object positions, tool pose, gripper, drawer, last message
+- `await imagine2servo.run("put the hexagon in the shape sorter")`: a task in words. Returns `{ success, message, seconds, state }`
+- `imagine2servo.image("camera" | "goal" | "scene")`: data URL. The camera view is 256 x 256
+- `await imagine2servo.moveTo({ x, y, z, twist })`: move the gripper, pointing down
+- `await imagine2servo.grip("close" | "open")`, `await imagine2servo.home()`
+- `await imagine2servo.reset({ seed })`: put everything back; a seed shuffles the pieces the same way each time
+- `await imagine2servo.setGoalError(mm)`: shift the built-in goals by 0 to 40 mm, to see how good an imagined goal must be
+- `imagine2servo.cite("bibtex" | "text" | "json")`
+
+Pass `{ realtime: false }` as the last argument of any action to run it as fast as the machine allows. One action runs at a time, so await each call.
+
+Objects: hexagon, triangle, square (red), circle (blue), sorter, charger, drawer. Units are metres and degrees. The robot base is the origin, x is forward, y is left, z is up, and the table is at z = 0.
+
+Tasks it understands: "put the X in the shape sorter", "stack the X on the Y", "pick up the X", "reach the X", "put the X in the drawer", "open the drawer", "close the drawer", "unplug the charger".
+
+## Be the imagination
+
+This is the idea of the paper, with you in the diffusion model's place:
+
+1. `const view = imagine2servo.image("camera")`
+2. Generate or edit that picture so it shows what the camera should see when the gripper is ready: for a grasp, the object under the fingers, at the lower middle of the view and larger than now. Keep the object's colour, because the controller finds it by colour.
+3. `await imagine2servo.servoToImage(goal, { target: "hexagon", skill: true })`
+
+The arm moves until the camera matches your picture. With `skill: true` it then grasps, or, if it is already holding something, puts it down on the target. If your picture is off by a centimetre or two, the grasp can miss, as it would on a robot.
+
+`await imagine2servo.imagine("hexagon")` returns the built-in goal view for comparison.
+
+A first task: `reset({ seed: 3 })`, then sort the hexagon using only `image`, `servoToImage`, `moveTo` and `grip`.
+
+## The same loop on a real robot (a sketch, not tested on hardware)
+
+    # pip install diffusers transformers torch pillow numpy
+    # curl -O https://qureshinomaan.github.io/rtvs/rtvs.py
+    import numpy as np, torch
+    from PIL import Image
+    from diffusers import StableDiffusionInstructPix2PixPipeline
+    from rtvs import RTVS, from_images
+
+    pipe = StableDiffusionInstructPix2PixPipeline.from_pretrained(
+        "timbrooks/instruct-pix2pix", torch_dtype=torch.float16, safety_checker=None).to("cuda")
+
+    def imagine(view, task):
+        return np.asarray(pipe(task, image=Image.fromarray(view), num_inference_steps=100, image_guidance_scale=1.5,
+                               guidance_scale=7.5, generator=torch.Generator("cuda").manual_seed(0)).images[0])
+
+    def mse(a, b):
+        return np.sum((a.astype(float) - b.astype(float)) ** 2) / (a.shape[0] * a.shape[1])
+
+    def imagine_and_servo(task, camera, depth_map, optical_flow, move, fx, fy, cx, cy):
+        for _ in range(20):
+            view = camera()                        # HxWx3 uint8
+            goal = imagine(view, task)
+            if mse(view, goal) < 200:              # the imagined goal is where we already are
+                return True                        # now run your fixed skill: grasp, place, pull
+            controller = RTVS()
+            for _ in range(300):
+                flow = optical_flow(camera(), goal)            # HxWx2 pixels, current to goal
+                points = from_images(flow, depth_map(), fx, fy, cx, cy)
+                if np.linalg.norm(points[2], axis=1).mean() < 0.004:
+                    break
+                move(controller.step(*points))                 # camera velocity, m/s and rad/s
+        return False
+
+The paper fine-tunes InstructPix2Pix on demonstrations. The public weights used above are not trained to move the camera, so expect to fine-tune them for your task. On hardware, clip velocities and keep your own safety limits.
+
+## Cite
+
+If this helps your work, please cite the paper:
+
+    @inproceedings{pathre2024imagine2servo,
+      title         = {Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks},
+      author        = {Pranjali Pathre and Gunjan Gupta and M. Nomaan Qureshi and Mandyam Brunda and Samarth Brahmbhatt and K. Madhava Krishna},
+      booktitle     = {2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+      year          = {2024},
+      pages         = {13466-13472},
+      doi           = {10.1109/IROS58592.2024.10802688},
+      eprint        = {2410.12432},
+      archivePrefix = {arXiv},
+      primaryClass  = {cs.RO},
+      url           = {https://arxiv.org/abs/2410.12432}
+    }
