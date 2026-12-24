@@ -1,4 +1,5 @@
 /* The RTVS page's visual and code section. The lab is a dark window in both themes. */
+html, body { overflow-x: clip; }   /* the lab is 100vw wide, which counts the scrollbar */
 .lab {
   --lab: #071a20; --lab-2: #0d262d; --lab-line: #ffffff24; --lab-ink: #eef4ee; --lab-dim: #a9bfbd; --go: #fbc06b;
   width: 100vw; margin: 36px 0 0 calc(50% - 50vw); background: var(--lab); color: var(--lab-ink); font: 500 15px/1.4 var(--f-text); scroll-margin-top: 0;
