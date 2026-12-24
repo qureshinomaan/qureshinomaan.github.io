@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 M. Nomaan Qureshi. Licence text: https://qureshinomaan.github.io/rtvs/LICENSE.txt
 """rtvs.py: visual servoing from optical flow, in one NumPy file.
 
     curl -O https://qureshinomaan.github.io/rtvs/rtvs.py

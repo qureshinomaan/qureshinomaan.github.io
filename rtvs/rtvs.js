@@ -1,4 +1,7 @@
-/* rtvs.js: visual servoing from optical flow, in one file with no dependencies.
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 M. Nomaan Qureshi. Licence text: https://qureshinomaan.github.io/rtvs/LICENSE.txt
+ *
+ * rtvs.js: visual servoing from optical flow, in one file with no dependencies.
  *
  *   import { RTVS, leastSquares, interactionMatrix, cite } from "https://qureshinomaan.github.io/rtvs/rtvs.js";
  *
