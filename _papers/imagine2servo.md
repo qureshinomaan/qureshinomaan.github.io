@@ -48,6 +48,11 @@ faq:
 agent_note_title: "Why optical flow is useful for robot agents"
 agent_note: "Optical flow between the current camera image and a goal image tells a robot, for every tracked point, which way and how far the image still has to move. A visual-servoing controller turns that flow directly into a velocity command and stops when the flow vanishes. So an agent that can produce, retrieve or imagine a goal image can hand the low-level motion to visual servoing, without a 3D model of the scene or a hand-written motion plan, and it can read the remaining flow as a dense, interpretable measure of how far it is from done."
 demo_credit: "Scene: the UR5 workspace capture released with SplatSim, used here only as an environment; it is not from the Imagine2Servo paper."
+arm_demo: imagine2servo-arm
+arm_title: "Simulator: imagine a goal, servo to it, then run the skill"
+arm_text: "Servoing brings the gripper to the right place, and a short fixed motion finishes the job. Here an xArm7, the robot used in the paper's real-world experiments, sorts, stacks, unplugs a charger and opens a drawer that way. Drag the objects while it works and it follows them, type your own task, or raise the goal error to see how far off an imagined goal can be before the skill fails. As above, a renderer plays the role of the diffusion model."
+arm_credit: "The controller finds its target by colour, takes depth from the simulator and servoes four camera axes. Arm and gripper models: UFACTORY xarm_ros (BSD)."
+arm_poster: "/images/imagine2servo-arm.jpg"
 venue_short: "IROS 2024"
 video: "/images/iros2024.mp4"
 image_w: 640

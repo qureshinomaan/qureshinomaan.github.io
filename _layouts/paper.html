@@ -19,6 +19,7 @@ layout: default
     <p class="pub-links">
       <a class="pill" href="{{ page.paper_link }}">Paper</a>
       {% if page.demo %}<a class="pill pill-accent" href="#sim">Interactive visual</a>{% endif %}
+      {% if page.arm_demo %}<a class="tlink" href="#arm">Arm simulator</a>{% endif %}
       {% if page.pdf_link %}<a class="tlink" href="{{ page.pdf_link }}">PDF</a>{% endif %}
       {% if page.doi %}<a class="tlink" href="https://doi.org/{{ page.doi }}">DOI</a>{% endif %}
       {% if page.project_link %}<a class="tlink" href="{{ page.project_link }}">Project page</a>{% endif %}
@@ -53,6 +54,16 @@ layout: default
       if (box && !box.querySelector("canvas")) box.innerHTML = '<p class="sim-fallback">The interactive visual could not load in this browser. The text on this page covers the same idea.</p>';
     }, true);
   </script>
+  {% if page.arm_demo %}
+  <h2 id="arm">{{ page.arm_title }}</h2>
+  <p>{{ page.arm_text }}</p>
+  <div class="sim-card">
+    <div class="sim-titlebar"><span class="dot live"></span><span class="dot"></span><span class="dot"></span><span class="name">{{ page.short | default: page.title }} with an arm</span><span class="tag">interactive</span></div>
+    <div id="arm-sim" data-label="{{ page.arm_title | escape }}" data-poster="{{ page.arm_poster | relative_url }}"><noscript><p class="sim-fallback">This interactive visual needs JavaScript. The description above covers the same idea in text.</p></noscript></div>
+  </div>
+  <p class="sim-caption">A simplified toy model written for this page to illustrate the idea. It is not the paper's code and produces no results from the paper. {{ page.arm_credit }}</p>
+  <script type="module" src="{{ '/js/sim/' | append: page.arm_demo | append: '.js' | relative_url }}"></script>
+  {% endif %}
   {% endif %}
 
   {% if page.abstract %}
