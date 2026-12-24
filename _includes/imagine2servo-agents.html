@@ -1,0 +1,16 @@
+<h2 id="use">Let your agent use it</h2>
+<p>AI agents can run this arm directly. It is on <code>window.imagine2servo</code> and offered as WebMCP tools: an agent can read the table, give the arm a task in words, or move the gripper itself.</p>
+<p>An agent that can make images can also play the part of the diffusion model. It edits the wrist camera's view into the view it wants next, and the arm servos to that picture. The full guide, with a sketch of the same loop for a real robot, is in <a href="{{ '/imagine2servo/llms.txt' | relative_url }}">/imagine2servo/llms.txt</a>.</p>
+<div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-i2s">Copy</button><pre><code id="code-i2s">await imagine2servo.start();
+await imagine2servo.run("stack the triangle on the circle");
+
+// or imagine the goal yourself: edit this view
+const view = imagine2servo.image("camera");
+await imagine2servo.servoToImage(goal,
+  { target: "hexagon", skill: true });
+
+// BibTeX for the paper
+imagine2servo.cite();</code></pre></div>
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "WebApplication", "@id": "{{ page.url | absolute_url }}#app", "name": "Imagine2Servo arm simulator", "description": "A robot arm in the browser that imagines goal views, servos to them and runs manipulation skills. People can use it by hand and AI agents can drive it through window.imagine2servo or WebMCP tools.", "url": "{{ page.url | absolute_url }}#arm", "applicationCategory": "EducationalApplication", "browserRequirements": "Requires WebGL 2", "operatingSystem": "Any", "isAccessibleForFree": true, "author": { "@id": "{{ '/' | absolute_url }}#person" }, "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "softwareHelp": "{{ '/imagine2servo/llms.txt' | absolute_url }}" }
+</script>

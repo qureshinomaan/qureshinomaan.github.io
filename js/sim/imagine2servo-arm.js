@@ -13,6 +13,7 @@ const root = document.getElementById("arm-sim"), ui = {}, $ = (id) => ui[id];
 function el(tag, cls, text, id) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (id) ui[id] = e; return e; }
 const SKILLS = ['Put the hexagon in the shape sorter', 'Stack the triangle on the blue circle', 'Unplug the charger', 'Open the drawer', 'Put the red square in the drawer'];
 const SHORT = ['Sort the hexagon', 'Stack the triangle', 'Unplug the charger', 'Open the drawer', 'Square in the drawer'];
+let loading;
 if (root) buildPage();
 
 async function start() {
@@ -516,6 +517,26 @@ function* search(cue) {                                  // step back, then try 
   for (const q of cue.look ? [cue.look] : [HOME_Q, ...lookouts()]) { yield* jointTo(q); if (inView(cue)) return true; }
   return false;
 }
+/* Move the camera until it matches one goal image, wherever that image came from. */
+function* servoTo(goalIm, cue, last, name, limit) {
+  const G = features(goalIm, cue.hue), skip = [S.held?.hue], GL = layout(goalIm, coverMask(goalIm, S.held?.hue), skip); S.err.push({ t: S.t, g: 1 });
+  if (!G) { say(`The ${cue.label} is not in the imagined view.`); return 'absent'; }
+  stage('servo'); let good = 0, lost = 0, flow = null, at = -1, tr = null, settled = false; const t0 = S.t, zAxis = axis(tcpNow().q, 2);
+  while (S.t - t0 < limit) {
+    if (S.t - at >= .048) {
+      at = S.t; sync(); scene.updateMatrixWorld(true); const im = takeWrist(), F = features(im, cue.hue), e = mse(im, goalIm);
+      if (!F) { if (++lost > 8) { say(`Lost sight of the ${cue.label}. Backing off to find it.`); if (!(yield* search(cue))) return 'gone'; break; } S.cmdV.set(0, 0, 0); S.cmdW.set(0, 0, 0); S.mode = 'servo'; drawNow(); yield; continue; }
+      lost = 0; const cv = coverMask(im, S.held?.hue), turn = cue.id === 'drawer' ? null : layoutTurn(GL, layout(im, cv, skip)), L = servoLaw(F, G, depthTo(cue), cue.iso ? turn !== null : true, cv, tr, turn), c = tcpNow(), cam = camFromTcp(c), [vx, vy, vz, wz] = L.v; flow = L.flow; tr = L.t;
+      const cx = axis(cam.q, 0), cy = axis(cam.q, 1).negate(), cz = axis(cam.q, 2).negate(), v = V(0, 0, 0).addScaledVector(cx, vx).addScaledVector(cy, vy).addScaledVector(cz, vz).multiplyScalar(2.6).clampLength(0, .3), w = cz.clone().multiplyScalar(clamp(wz * 2.6, -1.4, 1.4));
+      v.add(w.clone().cross(c.p.clone().sub(cam.p))); w.add(axis(c.q, 2).cross(zAxis).multiplyScalar(4)); if (c.p.z < .07 && v.z < 0) v.z = 0;
+      S.cmdV.copy(v); S.cmdW.copy(w); S.mode = 'servo'; drawNow(flow); S.err.push({ t: S.t, e: L.err }); $('mse').textContent = Math.round(e); $('px').textContent = L.err.toFixed(1); drawPlot();
+      say(`Servoing to ${name}: ${L.err.toFixed(1)} px of flow left`);
+      if (L.err < (last ? .62 : 3) && L.turn < (last ? .016 : .07) && L.zoom < (last ? .03 : .07) && S.v.length() < (last ? .012 : 9)) { if (++good > (last ? 4 : 0)) { settled = true; break; } } else good = 0;
+    }
+    yield;
+  }
+  S.cmdV.set(0, 0, 0); S.cmdW.set(0, 0, 0); return settled ? 'settled' : 'timeout';
+}
 function* foresee(cue, goalFn, words) {
   let prev = null, wasLast = false, settled = false, misses = 0; clearMarks(); S.err = [];
   if (!inView(cue)) { say(`The ${cue.label} is out of view. Backing off to look for it.`); if (!(yield* search(cue))) { say(`The ${cue.label} could not be found from any viewpoint.`); return false; } }
@@ -531,23 +552,7 @@ function* foresee(cue, goalFn, words) {
       if (misses > 2) { say('The view will not line up with the goal, so the skill was not attempted.'); return false; }
       mark(last ? 'goal' : 'sub', c.p); prev = goalIm; wasLast = last;
     }
-    const G = features(goalIm, cue.hue), skip = [S.held?.hue], GL = layout(goalIm, coverMask(goalIm, S.held?.hue), skip); S.err.push({ t: S.t, g: 1 });
-    if (!G) { say(`The ${cue.label} is not in the imagined view.`); return false; }
-    stage('servo'); let good = 0, lost = 0, flow = null, at = -1, tr = null; settled = false; const t0 = S.t, zAxis = axis(tcpNow().q, 2);
-    while (S.t - t0 < (last ? 9 : 5)) {
-      if (S.t - at >= .048) {
-        at = S.t; sync(); scene.updateMatrixWorld(true); const im = takeWrist(), F = features(im, cue.hue), e = mse(im, goalIm);
-        if (!F) { if (++lost > 8) { say(`Lost sight of the ${cue.label}. Backing off to find it.`); if (!(yield* search(cue))) return false; flow = null; break; } S.cmdV.set(0, 0, 0); S.cmdW.set(0, 0, 0); S.mode = 'servo'; drawNow(); yield; continue; }
-        lost = 0; const cv = coverMask(im, S.held?.hue), turn = cue.id === 'drawer' ? null : layoutTurn(GL, layout(im, cv, skip)), L = servoLaw(F, G, depthTo(cue), cue.iso ? turn !== null : true, cv, tr, turn), c = tcpNow(), cam = camFromTcp(c), [vx, vy, vz, wz] = L.v; flow = L.flow; tr = L.t;
-        const cx = axis(cam.q, 0), cy = axis(cam.q, 1).negate(), cz = axis(cam.q, 2).negate(), v = V(0, 0, 0).addScaledVector(cx, vx).addScaledVector(cy, vy).addScaledVector(cz, vz).multiplyScalar(2.6).clampLength(0, .3), w = cz.clone().multiplyScalar(clamp(wz * 2.6, -1.4, 1.4));
-        v.add(w.clone().cross(c.p.clone().sub(cam.p))); w.add(axis(c.q, 2).cross(zAxis).multiplyScalar(4)); if (c.p.z < .07 && v.z < 0) v.z = 0;
-        S.cmdV.copy(v); S.cmdW.copy(w); S.mode = 'servo'; drawNow(flow); S.err.push({ t: S.t, e: L.err }); $('mse').textContent = Math.round(e); $('px').textContent = L.err.toFixed(1); drawPlot();
-        say(`Servoing to ${last ? 'the goal view' : 'sub-goal ' + n}: ${L.err.toFixed(1)} px of flow left`);
-        if (L.err < (last ? .62 : 3) && L.turn < (last ? .016 : .07) && L.zoom < (last ? .03 : .07) && S.v.length() < (last ? .012 : 9)) { if (++good > (last ? 4 : 0)) { settled = true; break; } } else good = 0;
-      }
-      yield;
-    }
-    S.cmdV.set(0, 0, 0); S.cmdW.set(0, 0, 0); if (!settled) misses++; 
+    const got = yield* servoTo(goalIm, cue, last, last ? 'the goal view' : 'sub-goal ' + n, last ? 9 : 5); if (got === 'absent' || got === 'gone') return false; settled = got === 'settled'; if (!settled) misses++;
   }
   say('The view will not line up with the goal, so the skill was not attempted.'); return false;
 }
@@ -561,13 +566,21 @@ function* doPick(t) {
   if (S.held === t) return true; if (S.held) yield* putAside(); yield* ready(); if (S.grip !== 'open' || S.th > .1) yield* gripTo(false);
   if (tipped(t)) { say(`The ${t.label} is tipped over. Drag it to stand it up, then run this again.`); return false; }
   const keep = {}; if (!(yield* foresee(t, () => graspPose(t, .085, keep), `gripper above the ${t.label}`))) return false;
+  return yield* graspSkill(t);
+}
+function* graspSkill(t) {
   stage('skill'); say(`Grasping the ${t.label}`); const c = tcpNow(); c.p.z = where(t).p.z - t.h / 2 + .010; yield* moveTo(c, .16);
   if (!(yield* gripTo(true))) { say(S.grip === 'stuck' ? `Missed: one finger is blocked by the ${t.label}.` : 'Missed: the fingers closed on nothing.'); yield* wait(.5); yield* gripTo(false); yield* up(.12); return false; }
   say(t.id === 'charger' ? 'Pulling the charger out' : `Holding the ${S.held.label}`); yield* up(t.id === 'charger' ? .13 : .2, .28); return S.held === t;
 }
+const cueFor = (t, inside) => t.id !== 'drawer' ? t : inside ? { ...t, hue: 'pink', label: 'pad in the drawer', pos: V(0, 0, DZ - .034 - SB.h) } : { ...t, look: cueLook() };
 function* doPlace(t, on) {
-  const label = on.label, cue = on.id === 'drawer' ? { ...on, hue: 'pink', label: 'pad in the drawer', pos: V(0, 0, DZ - .034 - SB.h) } : on; if (cue !== on) { say('Lifting clear of the cabinet'); yield* jointTo(HOME_Q); }
+  const label = on.label, cue = cueFor(on, true); if (cue !== on) { say('Lifting clear of the cabinet'); yield* jointTo(HOME_Q); }
   if (!(yield* foresee(cue, () => placePose(t, on, on.id === 'drawer' ? .10 : .088), on.id === 'sorter' ? `${t.label} above its hole` : `${t.label} above the ${label}`))) return false;
+  return yield* placeSkill(t, on);
+}
+function* placeSkill(t, on) {
+  const label = on.label;
   stage('skill'); say(`Lowering the ${t.label}`); const g = placePose(t, on, null), c = tcpNow(); c.p.z = g.p.z; yield* moveTo(c, .12); yield* wait(.1); yield* gripTo(false); yield* up(.12); yield* wait(.5);
   const o = where(t).p, s = spotFor(t, on);
   const ok = on.id === 'sorter' ? o.z < SB.h - .008 && Math.hypot(o.x - on.pos.x, o.y - on.pos.y) < .1 : on.id === 'drawer' ? o.x > CAB.x - on.slide && o.z > .12 : Math.hypot(o.x - s.p.x, o.y - s.p.y) < .02 && o.z > PH;
@@ -683,7 +696,63 @@ $('gripbtn').addEventListener('click', () => { S.held || S.grip === 'closing' ||
 /* ---------- start ---------- */
 new ResizeObserver(fit).observe(canvas); fit(); poseArm(S.q, S.th); buildWorld(); reset();
 new IntersectionObserver(en => { visible = en[0].isIntersecting; if (visible && !raf && !window.__armTest) { last = 0; raf = requestAnimationFrame(frame); } }).observe($('stage'));
-return { S, things, advance, draw, runText, begin, reel, reset, where, tcpNow };
+/* ---------- for agents ---------- */
+const nap = ms => new Promise(f => setTimeout(f, ms)), num = (v, n = 4) => +v.toFixed(n), deg = 57.29578;
+function find(name) { const s = String(name).toLowerCase(), hit = things[s] ? s : WORDS.find(([, re]) => re.test(s))?.[0]; if (!hit) throw new Error(`Unknown object "${name}". Use one of: ${WORDS.map(w => w[0]).join(', ')}.`); return things[hit]; }
+function place(t) { const o = where(t).p, sb = things.sorter; return S.held === t ? 'gripper' : t.id === 'charger' && t.plugged ? 'power strip' : Math.hypot(o.x - sb.pos.x, o.y - sb.pos.y) < .1 && o.z < SB.h - .008 ? 'sorter' : o.x > CAB.x - things.drawer.slide - .02 && Math.abs(o.y - CAB.y) < CAB.w / 2 && o.z > .11 && o.z < .25 ? 'drawer' : o.z > t.h ? 'on top of something' : 'table'; }
+function state() {
+  const c = tcpNow(), objects = {}; for (const id of ['hexagon', 'triangle', 'square', 'circle', 'charger']) { const t = things[id], o = where(t); objects[id] = { label: t.label, position: o.p.toArray().map(v => num(v)), twistDeg: num(yawOf(o.q) * deg, 1), at: place(t), upright: !tipped(t) }; }
+  objects.sorter = { label: 'shape sorter', position: things.sorter.pos.toArray().map(v => num(v)), twistDeg: num(things.sorter.yaw * deg, 1) };
+  return { ready: true, busy: !!S.plan, message: $('say').textContent, tool: { position: c.p.toArray().map(v => num(v)), facing: isHorizontal() ? 'forward' : 'down', twistDeg: isHorizontal() ? null : num(phiOf(c.q) * deg, 1) }, gripper: { openingMm: num(Math.max(0, gapOf(S.th)) * 1000, 1), holding: S.held?.id ?? null }, drawerOpenMm: num(things.drawer.slide * 1000, 0), chargerPluggedIn: !!things.charger.plugged, objects, goalErrorMm: S.bias * 1000 };
+}
+let doing = false;
+async function exec(gen, { maxSeconds = 90, realtime = true } = {}) {         // run a routine to its end, on screen or off
+  if (doing) throw new Error('The arm is still doing the last thing you asked. Await that call first.'); doing = true;
+  try {
+    const out = {}, t0 = S.t; begin((function* () { out.ok = yield* gen; })()); const plan = S.plan;
+    while (S.plan === plan) { if (S.t - t0 > maxSeconds) { stop(); say('Stopped: out of time.'); break; } if (realtime && raf && !document.hidden) await nap(25); else { for (let i = 0; i < 6 && S.plan === plan; i++) advance(1 / 30); await nap(0); } }
+    sync(); draw(); return { success: out.ok === true, message: $('say').textContent, seconds: num(S.t - t0, 1), state: state() };
+  } finally { doing = false; }
+}
+async function toView(src) {                                                   // any image -> the 256 px view the controller compares
+  if (src instanceof ImageData && src.width === W && src.height === W) return src; let b = src;
+  if (typeof src === 'string') { if (!/^(data:image\/|blob:|https?:|\/)/.test(src)) throw new Error('Pass an image as a data URL, Blob, ImageBitmap, canvas or ImageData.'); b = await (await fetch(src)).blob(); }
+  if (b instanceof Blob || b instanceof ImageData) b = await createImageBitmap(b);
+  const c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d', { willReadFrequently: true }), w = b.width, h = b.height, m = Math.min(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(b, (w - m) / 2, (h - m) / 2, m, m, 0, 0, W, W); return g.getImageData(0, 0, W, W);
+}
+const png = im => { const c = document.createElement('canvas'); c.width = c.height = W; c.getContext('2d').putImageData(im, 0, 0); return c.toDataURL('image/png'); };
+const goalFor = t => t.id === 'drawer' ? handlePose(.085) : S.held && S.held !== t ? placePose(S.held, t, .088) : t.kind ? graspPose(t, .085) : downPose(t.pos.x, t.pos.y, .17, phiOf(tcpNow().q));
+const agent = {
+  state, find,
+  run(task, o) { const p = parse(String(task)); if (!p) throw new Error('Name something on the table: hexagon, triangle, red square, blue circle, sorter, charger or drawer.'); $('prompt').value = task; return exec(runPlan(p), o); },
+  moveTo({ x, y, z, twist } = {}, o) {
+    return exec((function* () {
+      if (isHorizontal()) yield* ready(); const c = tcpNow(), g = [x ?? c.p.x, y ?? c.p.y, z ?? c.p.z, twist == null ? phiOf(c.q) : twist / deg]; if (!g.every(Number.isFinite)) throw new Error('moveTo() takes numbers: { x, y, z } in metres and twist in degrees.');
+      const px = clamp(g[0], .2, .62), py = clamp(g[1], -.42, .42), k = Math.min(1, .64 / Math.hypot(px, py)), goal = downPose(px * k, py * k, clamp(g[2], .008, .38), clamp(g[3], -1.75, 1.75)); say('Moving'); yield* moveTo(goal, .3); const near = tcpNow().p.distanceTo(goal.p) < .004; say(near ? 'There.' : 'Could not reach that pose.'); return near;
+    })(), o);
+  },
+  grip(how, o) { const shut = how !== 'open'; return exec((function* () { const got = yield* gripTo(shut); say(shut ? (got ? `Holding the ${S.held.label}.` : 'The fingers closed on nothing.') : 'Gripper open.'); return shut ? !!got : true; })(), o); },
+  home(o) { return exec((function* () { yield* ready(); yield* jointTo(HOME_Q); say('Home.'); return true; })(), o); },
+  image(which = 'camera') { if (which === 'goal') return $('goal').toDataURL('image/png'); sync(); scene.updateMatrixWorld(true); if (which === 'scene') { draw(); return canvas.toDataURL('image/jpeg', .88); } return png(takeWrist()); },
+  imagine(target) { const t = find(target), im = renderGoal(goalFor(t)); goal2.putImageData(im, 0, 0); $('goalnote').textContent = 'rendered stand-in'; return png(im); },
+  async servoToImage(image, { target, skill = false, ...o } = {}) {
+    if (!target) throw new Error('Say what to line up on: servoToImage(image, { target: "hexagon" }).'); const t = find(target), im = await toView(image);
+    return exec((function* () {
+      const inside = t.id === 'drawer' && S.held && S.held.id !== 'drawer', cue = cueFor(t, inside); clearMarks(); S.err = [];
+      if (t.id === 'drawer' && !inside && !isHorizontal()) { yield* ready(); yield* jointTo(cueLook()); } if (!inView(cue)) { say(`Looking for the ${cue.label}`); if (!(yield* search(cue))) { say(`The ${cue.label} could not be found.`); return false; } }
+      goal2.putImageData(im, 0, 0); $('goalnote').textContent = 'your image'; mark('start', camFromTcp(tcpNow()).p); let got; for (let i = 0; i < 3; i++) { got = yield* servoTo(im, cue, true, 'your goal image', 9); if (got !== 'timeout') break; }
+      if (got !== 'settled') { if (got === 'timeout') say('The view could not be lined up with that image.'); return false; } say('The camera matches your image.'); if (!skill) return true;
+      if (t.id === 'drawer' && !inside) { say('Servoed to the drawer. Use run("open the drawer") for the pull.'); return true; } return S.held && S.held !== t ? yield* placeSkill(S.held, t) : t.kind ? yield* graspSkill(t) : true;
+    })(), o);
+  },
+  setGoalError(mm = 0) { const v = clamp(+mm || 0, 0, 40); S.bias = v / 1000; $('bias').value = v; $('biasout').textContent = v + ' mm'; return state(); },
+  reset({ seed } = {}) {
+    reset(); if (seed == null) return state(); let a = seed >>> 0; const u = (lo, hi) => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return lo + (hi - lo) * (((t ^ (t >>> 14)) >>> 0) / 4294967296); }, put = [];
+    for (const id of ['hexagon', 'triangle', 'square', 'circle']) for (let i = 0; i < 400; i++) { const x = u(.27, .49), y = u(-.07, .15); if (put.some(q => Math.hypot(q[0] - x, q[1] - y) < .08) || Math.hypot(x - .44, y + .26) < .17) continue; put.push([x, y]); const b = things[id].body; b.setTranslation({ x, y, z: PH / 2 }, true); b.setRotation(quat(yawQ(u(-3, 3))), true); break; }
+    for (let i = 0; i < 30; i++) step(1 / 120); sync(); draw(); return state();
+  }
+};
+return { S, things, advance, draw, runText, begin, reel, reset, where, tcpNow, agent };
 }
 
 /* ---------- the card: poster and button first, everything else after the press ---------- */
@@ -708,10 +777,48 @@ function buildPage() {
   const gate = el('div', 'sim-gate arm-gate'), go = btn('Load the arm'); go.classList.add('sim-gate-btn'); if (root.dataset.poster) gate.style.setProperty('--poster', `url("${root.dataset.poster}")`);
   const sub = el('div', 'sim-gate-sub', 'xArm7, gripper and contact physics \u00b7 about 1 MB'); add(gate, go, sub); stage.append(gate);
   let auto = false; try { auto = new URLSearchParams(location.search).has('autoload'); } catch (e) {}
-  const load = async () => {
+  const load = (quiet) => loading ||= (async () => {
     go.disabled = true; go.textContent = 'Loading\u2026';
-    try { const app = await start(); gate.remove(); for (const n of live) n.inert = false; window.__arm = app; if (!window.__armTest && !matchMedia('(prefers-reduced-motion: reduce)').matches) app.runText(SKILLS[0]); }
-    catch (e) { console.error(e); go.remove(); sub.textContent = 'The arm could not load in this browser. The text on this page covers the same idea.'; }
+    try { const app = await start(); gate.remove(); for (const n of live) n.inert = false; window.__arm = app; if (quiet !== true && !window.__armTest && !matchMedia('(prefers-reduced-motion: reduce)').matches) app.runText(SKILLS[0]); return app; }
+    catch (e) { console.error(e); go.remove(); sub.textContent = 'The arm could not load in this browser. The text on this page covers the same idea.'; throw new Error('The arm needs WebGL 2 and WebAssembly, which this browser did not provide.'); }
+  })();
+  go.addEventListener('click', () => load().catch(() => {})); if (auto) load().catch(() => {});
+  offer(() => load(true));
+}
+
+/* ---------- window.imagine2servo, and the same as WebMCP tools ----------
+ * Guide: https://qureshinomaan.github.io/imagine2servo/llms.txt */
+function offer(load) {
+  const arm = async () => (await load()).agent, P = { title: 'Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks', authors: ['Pranjali Pathre', 'Gunjan Gupta', 'M. Nomaan Qureshi', 'Mandyam Brunda', 'Samarth Brahmbhatt', 'K. Madhava Krishna'], venue: '2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)', year: 2024, pages: '13466-13472', doi: '10.1109/IROS58592.2024.10802688', arxiv: '2410.12432', url: 'https://qureshinomaan.github.io/papers/imagine2servo/' };
+  const cite = (format = 'bibtex') => format === 'json' ? JSON.stringify(P, null, 2) : format === 'text' ? `${P.authors.join(', ')}. "${P.title}." ${P.venue}, ${P.year}, pp. ${P.pages}. doi:${P.doi}. arXiv:${P.arxiv}` : `@inproceedings{pathre2024imagine2servo,
+  title         = {${P.title}},
+  author        = {${P.authors.join(' and ')}},
+  booktitle     = {${P.venue}},
+  year          = {${P.year}},
+  pages         = {${P.pages}},
+  doi           = {${P.doi}},
+  eprint        = {${P.arxiv}},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/${P.arxiv}}
+}`;
+  const api = window.imagine2servo = {
+    help: "await imagine2servo.start(); state(); await run('put the hexagon in the sorter'); image('camera'|'goal'|'scene'); await servoToImage(image, {target:'hexagon', skill:true}); await imagine('hexagon'); await moveTo({x,y,z,twist}); await grip('close'|'open'); await home(); await reset({seed}); await setGoalError(mm); cite('bibtex'|'text'|'json'). Metres and degrees; robot base at the origin, x forward, y left, z up, table at z = 0. Docs: https://qureshinomaan.github.io/imagine2servo/llms.txt",
+    start: async () => (await arm()).state(),
+    state: () => window.__arm ? window.__arm.agent.state() : { ready: false, hint: 'call await imagine2servo.start() first' },
+    image: which => { if (!window.__arm) throw new Error('Call await imagine2servo.start() first.'); return window.__arm.agent.image(which); }, cite
   };
-  go.addEventListener('click', load); if (auto) load();
+  for (const k of ['run', 'moveTo', 'grip', 'home', 'imagine', 'servoToImage', 'setGoalError', 'reset']) api[k] = async (...a) => (await arm())[k](...a);
+  const obj = (properties = {}, required = []) => ({ type: 'object', properties, required }), n = description => ({ type: 'number', description }), str = (description, list) => ({ type: 'string', description, ...(list ? { enum: list } : {}) }), what = 'hexagon, triangle, square, circle, sorter, charger or drawer', T = [
+    ['imagine2servo_state', 'Read the simulated tabletop: object positions, tool pose, gripper, drawer and the last status message.', obj(), async () => (await arm()).state(), 1],
+    ['imagine2servo_run', 'Give the simulated robot arm a task in words, such as "put the hexagon in the shape sorter", "stack the triangle on the blue circle" or "open the drawer". It imagines goal views, servos to them and runs the skill.', obj({ task: str('The task, in plain words') }, ['task']), a => api.run(a.task)],
+    ['imagine2servo_image', 'The wrist camera view, the last imagined goal, or the whole scene, as a data URL.', obj({ which: str('Default camera', ['camera', 'goal', 'scene']) }), async a => { await arm(); return api.image(a.which); }, 1],
+    ['imagine2servo_servo_to_image', 'Servo the wrist camera until it matches a goal image that you generated or edited from the camera view. Set skill to true to grasp or place once it matches.', obj({ image: str('The goal image as a data URL'), target: str(`What to line up on: ${what}`), skill: { type: 'boolean' } }, ['image', 'target']), a => api.servoToImage(a.image, a)],
+    ['imagine2servo_move', 'Move the gripper, pointing down, to a position in metres.', obj({ x: n('Forward from the robot base, 0.2 to 0.62'), y: n('Left of the base, -0.42 to 0.42'), z: n('Height of the fingertips above the table, 0.008 to 0.38'), twist: n('Degrees, -100 to 100') }), a => api.moveTo(a)],
+    ['imagine2servo_grip', 'Close or open the gripper.', obj({ how: str('close or open', ['close', 'open']) }, ['how']), a => api.grip(a.how)],
+    ['imagine2servo_reset', 'Put everything back. A seed shuffles the pieces the same way each time.', obj({ seed: n('Any whole number') }), a => api.reset(a)],
+    ['imagine2servo_cite', 'Citation for the Imagine2Servo paper (IROS 2024) as BibTeX, text or JSON.', obj({ format: str('Default bibtex', ['bibtex', 'text', 'json']) }), async a => cite(a.format), 1]
+  ], ctx = document.modelContext || navigator.modelContext;
+  api.tools = T.map(([name, description, inputSchema]) => ({ name, description, inputSchema }));
+  if (ctx?.registerTool) for (const [name, description, inputSchema, run, ro] of T) try { Promise.resolve(ctx.registerTool({ name, description, inputSchema, annotations: { readOnlyHint: !!ro }, execute: async a => { const v = await run(a || {}); return typeof v === 'string' ? v : JSON.stringify(v); } })).catch(() => {}); } catch (e) { /* window.imagine2servo still works */ }
 }

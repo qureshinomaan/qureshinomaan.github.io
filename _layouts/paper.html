@@ -65,6 +65,7 @@ layout: default
   </div>
   <p class="sim-caption">A simplified toy model written for this page to illustrate the idea. It is not the paper's code and produces no results from the paper. {{ page.arm_credit }}</p>
   <script type="module" src="{{ '/js/sim/' | append: page.arm_demo | append: '.js' | relative_url }}"></script>
+  {% if page.agents == "imagine2servo" %}{% include imagine2servo-agents.html %}{% endif %}
   {% endif %}
   {% endif %}
 
