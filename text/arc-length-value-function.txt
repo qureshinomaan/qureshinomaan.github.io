@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+paper: arc-length-value-function
+---
+{% include paper-text.txt %}

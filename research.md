@@ -1,7 +1,7 @@
 ---
 layout: default
-title: "Research topics: sim-to-real, Gaussian Splatting, visual servoing, robot manipulation"
-description: "Research by Nomaan Qureshi grouped by topic: sim-to-real transfer, Gaussian Splatting for robotics, visual servoing and optical flow, robot manipulation, reinforcement learning, planning and learning from video."
+title: "Research topics: world models, sim-to-real, Gaussian Splatting, visual servoing, robot manipulation"
+description: "Research by Nomaan Qureshi grouped by topic: sim-to-real transfer, Gaussian Splatting for robotics, visual servoing and optical flow, world models and goal imagination, robot manipulation, reinforcement learning, planning and learning from video."
 permalink: /research/
 ---
 <article class="paper topics">

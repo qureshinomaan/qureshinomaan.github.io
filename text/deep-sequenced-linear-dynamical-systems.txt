@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+paper: deep-sequenced-linear-dynamical-systems
+---
+{% include paper-text.txt %}

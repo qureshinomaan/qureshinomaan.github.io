@@ -1,20 +1,26 @@
 ---
 layout: paper
+last_modified_at: "2026-12-24"
 title: "Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks"
 short: "Imagine2Servo"
-description: "Imagine2Servo uses diffusion-based image editing to generate intermediate goal images for visual servoing, enabling long-range navigation and manipulation without a predefined goal image. IROS 2024 (Oral)."
+description: "Imagine2Servo lets a robot imagine what it should see next. A fine-tuned image-editing diffusion model turns the current camera view and a text instruction into a sub-goal image, and visual servoing moves the robot until the camera matches it. No goal image is needed in advance. IROS 2024 (Oral)."
 keywords:
   - "Imagine2Servo"
   - "visual servoing"
   - "diffusion models"
   - "goal image generation"
   - "sub-goal generation"
+  - "visual foresight"
+  - "world models for robotics"
+  - "generative models for robot control"
+  - "InstructPix2Pix"
+  - "language-conditioned manipulation"
   - "image editing"
   - "optical flow"
   - "image-based visual servoing"
   - "robot manipulation"
   - "long-range navigation"
-topics: [visual-servoing, robot-manipulation]
+topics: [visual-servoing, robot-manipulation, world-models]
 order: 2
 authors:
   - "Pranjali Pathre"
@@ -39,6 +45,16 @@ demo: imagine2servo
 demo_title: "Simulator: imagine a sub-goal, servo to it, repeat, in a real scene"
 demo_text: "Servoing only works when the goal image overlaps what the camera currently sees. Here the camera starts on a poster on the wall of a real, captured robot workspace, and the task goal is a mark on the table, so the two images share nothing and servoing straight to the goal has no flow to follow. Imagine2Servo instead generates a nearby sub-goal image, servos to it, and repeats until the task is done. In this toy version a renderer of the captured scene plays the role of the diffusion model that imagines the sub-goal images."
 faq:
+  - q: "Is Imagine2Servo a world model?"
+    a: "Not in the full sense, but it is closely related. Like a world model, it predicts a future observation: a diffusion model takes the current camera image and a text instruction and generates the view the robot should reach next. The paper calls this a visual foresight model. Unlike a world model used for planning, it does not predict the outcome of each possible action. A visual servoing controller works out the motion that makes the camera match the imagined view."
+  - q: "How can an image generation or image editing model control a robot?"
+    a: "Use it to imagine goals instead of actions. In Imagine2Servo, InstructPix2Pix is fine-tuned on demonstrations so that, given the current camera image and an instruction, it draws the next view on the way to the task. A visual servoing controller, RTVS, then moves the robot until the camera sees that view, and the two steps repeat until the imagined goal stops changing."
+  - q: "How is Imagine2Servo different from a vision-language-action (VLA) model?"
+    a: "A VLA model maps images and language directly to robot actions. Imagine2Servo maps them to an image of the next sub-goal and leaves the actions to a servoing controller. The sub-goal can be looked at and checked before the robot moves."
+  - q: "How is Imagine2Servo related to SuSIE and other sub-goal image methods?"
+    a: "SuSIE also uses InstructPix2Pix to propose sub-goal images for manipulation, and pairs it with a learned policy. Imagine2Servo reaches its imagined sub-goals with flow-based visual servoing, so no action policy has to be trained for that step."
+  - q: "How well does Imagine2Servo work?"
+    a: "In the paper's RLBench reaching tasks, the success rate was 0.65 with a single camera and 0.75 with multiple views, against 0.25 for RTVS servoing without imagined sub-goals. On a real xArm7 it succeeded in 8 of 10 shape-sorting trials and 7 of 10 stacking trials."
   - q: "What is Imagine2Servo?"
     a: "Imagine2Servo is an approach that uses diffusion-based image editing to generate intermediate goal images for visual servoing, so that a robot can servo toward sub-goal images grounded in the task instead of needing a predefined goal image."
   - q: "What limitations of visual servoing does it address?"

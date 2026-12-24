@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+paper: skills-from-video-differentiable-physics
+---
+{% include paper-text.txt %}

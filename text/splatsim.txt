@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+paper: splatsim
+---
+{% include paper-text.txt %}

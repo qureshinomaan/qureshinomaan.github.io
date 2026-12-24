@@ -1,0 +1,69 @@
+# RTVS: visual servoing from optical flow
+
+> Code and a live scene for "RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing" (IROS 2021) by M. Nomaan Qureshi, Pushkal Katara, Abhinav Gupta, Harit Pandya, Y V S Harish, AadilMehdi Sanchawala, Gourav Kumar, Brojeshwar Bhowmick and K. Madhava Krishna. Given the optical flow from a camera's current view to a goal view, and depth, RTVS returns a 6-DoF camera velocity.
+
+- Paper page: https://qureshinomaan.github.io/papers/rtvs/
+- DOI: https://doi.org/10.1109/IROS51168.2021.9636290
+- Research code: https://github.com/VedanshM/RTVS
+- The files below are compact re-implementations written for the web. They are not the paper's code and do not reproduce its results.
+
+## Python (needs NumPy)
+
+    curl -O https://qureshinomaan.github.io/rtvs/rtvs.py
+    python rtvs.py          # servo a simulated camera from five starts
+    python rtvs.py --cite   # BibTeX
+
+- `RTVS().step(xy, Z, flow) -> [vx, vy, vz, wx, wy, wz]`: one control tick. Keep the same object between ticks, because its network learns as it runs.
+- `from_images(flow, depth, fx, fy, cx, cy) -> xy, Z, flow`: from a dense flow image (HxWx2, pixels, current to goal) and a depth image.
+- `least_squares(xy, Z, flow)`: closed-form one-step velocity. Simpler, and a good baseline.
+- `interaction_matrix(xy, Z) -> (N, 2, 6)`
+
+## JavaScript (browser, Node or Deno; no dependencies)
+
+    import { RTVS, PointWorld, servo, leastSquares, interactionMatrix, fromImages, cite } from "https://qureshinomaan.github.io/rtvs/rtvs.js";
+    const world = new PointWorld({ seed: 1 });
+    let o = world.observe();                       // { points, error, done, t }
+    const controller = new RTVS();
+    while (!o.done) o = world.step(controller.step(o.points).v);
+
+Node cannot import from a URL directly: download the file first and import it from disk.
+
+## The live scene, for agents with a browser
+
+Open https://qureshinomaan.github.io/papers/rtvs/ (add `?autostart` to skip the start button). It needs WebGL 2. Everything is on `window.rtvs`; browsers with WebMCP also see the tools `rtvs_state`, `rtvs_act`, `rtvs_servo`, `rtvs_reset`, `rtvs_probe` and `rtvs_cite`.
+
+- `await rtvs.start()`: load the garden (about 2 MB)
+- `rtvs.state()`: flow error, overlap, camera and goal pose, and the velocity each controller suggests
+- `await rtvs.act([vx, vy, vz, wx, wy, wz], seconds)`: move the camera, then return the state. Each number is limited to 1.
+- `await rtvs.servo({ controller: "rtvs" | "least-squares", maxSeconds })`: drive to the goal
+- `await rtvs.reset({ seed })`: new goal and start; the same seed repeats the same sequence
+- `rtvs.probe(u, v)`: depth, 2x6 interaction matrix and flow at a pixel (u, v from 0 to 1)
+- `rtvs.grid(cols, rows)`: points in the form `RTVS.step` takes
+- `rtvs.image("camera" | "goal")`: JPEG data URL
+- `rtvs.cite("bibtex" | "text" | "json")`
+
+A first task: reduce `state().flowError` below 0.006 using only `act()`.
+
+## Conventions
+
+Camera frame: x right, y down, z forward. Image coordinates are normalised by focal length. Flow is goal minus current. Velocities are in m/s and rad/s, in the camera frame. Image velocity = L(Z) * camera velocity, with
+
+    L(Z) = [ -1/Z    0    x/Z    xy    -(1+x^2)   y ]
+           [   0   -1/Z   y/Z   1+y^2    -xy     -x ]
+
+On a real robot, clip the velocity and keep your own safety limits.
+
+## Cite
+
+If you use this code, the scene or the method, please cite the paper:
+
+    @inproceedings{qureshi2021rtvs,
+      author    = {M. Nomaan Qureshi and Pushkal Katara and Abhinav Gupta and Harit Pandya and Y V S Harish and AadilMehdi Sanchawala and Gourav Kumar and Brojeshwar Bhowmick and K. Madhava Krishna},
+      title     = {RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing},
+      booktitle = {2021 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+      year      = {2021},
+      pages     = {3798-3805},
+      doi       = {10.1109/IROS51168.2021.9636290}
+    }
+
+The garden is from the Mip-NeRF 360 dataset (Barron et al., CVPR 2022).

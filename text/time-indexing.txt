@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+paper: time-indexing
+---
+{% include paper-text.txt %}

@@ -32,7 +32,9 @@ layout: default
   <h2 id="in-short">In short</h2>
   <p class="lede">{{ page.tldr }}</p>
 
-  {% if page.demo %}
+  {% if page.visual == "garden" %}
+  {% include rtvs-garden.html %}
+  {% elsif page.demo %}
   <h2 id="visual">{{ page.demo_title | default: "Try it" }}</h2>
   <p>{{ page.demo_text }}</p>
   <div class="sim-card">

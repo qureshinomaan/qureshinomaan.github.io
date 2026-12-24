@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+paper: flow-synthesis-visual-servoing
+---
+{% include paper-text.txt %}
