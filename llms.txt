@@ -15,13 +15,16 @@ Nomaan Qureshi publishes as "M. Nomaan Qureshi" and "Mohammad Nomaan Qureshi"; t
 
 ## Publications
 
-Each page below has a short summary, the abstract where available, questions and answers, links and a BibTeX entry. Each page also has an interactive visual that illustrates the paper's idea with a toy model. The SplatSim page runs the paper's real robot workspace capture as Gaussian splats in the browser, with the robot's splats attached to its kinematic chain; the Imagine2Servo page adds a robot arm that sorts, stacks and opens a drawer by servoing to imagined goal views; the RTVS page draws optical flow and the interaction matrix inside a real garden, and AI agents can drive the camera through `window.rtvs` and the arm through `window.imagine2servo`, or use the WebMCP tools on both pages. When citing a paper, please cite the paper itself using the BibTeX on its page.
+Each page below has a short summary, the abstract where available, questions and answers, links and a BibTeX entry. Each page also has an interactive visual that illustrates the paper's idea with a toy model. The SplatSim page runs the paper's real robot workspace capture as Gaussian splats in the browser, with the robot's splats attached to its kinematic chain; the Imagine2Servo page adds a robot arm that sorts, stacks and opens a drawer by servoing to imagined goal views; the RTVS page draws optical flow and the interaction matrix inside a real garden, and AI agents can drive the camera through `window.rtvs` and the arm through `window.imagine2servo`, or use the WebMCP tools on both pages; the page on learning skills from video shows a robot repeating motions recovered from short clips, also through `window.skillsFromVideo`. When citing a paper, please cite the paper itself using the BibTeX on its page.
 {% for p in papers %}
 - [{{ p.title }}]({{ p.url | absolute_url }}): {{ p.authors | join: ", " | remove: "*" }}. {{ p.venue }}, {{ p.year }}{% if p.note %} ({{ p.note }}){% endif %}. {{ p.description | strip }} Paper: {{ p.paper_link }}{% if p.doi %} DOI: https://doi.org/{{ p.doi }}{% endif %}
 {%- endfor %}
 
 ## Code you can run
 
+- [Skills from video for agents and developers]({{ '/skills-from-video/llms.txt' | absolute_url }}): turn a short video of a hand moving an object into a gripper path; clip format, solver and live page
+- [skills_from_video.py]({{ '/skills-from-video/skills_from_video.py' | absolute_url }}): the solver in one NumPy file
+- [skills-from-video.js]({{ '/skills-from-video/skills-from-video.js' | absolute_url }}): the same as a JavaScript module
 - [Imagine2Servo for agents]({{ '/imagine2servo/llms.txt' | absolute_url }}): drive a simulated robot arm, supply your own imagined goal images, and a sketch of the loop for a real robot
 - [RTVS for agents and developers]({{ '/rtvs/llms.txt' | absolute_url }}): how to use the controller and drive the live scene
 - [rtvs.py]({{ '/rtvs/rtvs.py' | absolute_url }}): visual servoing from optical flow in one NumPy file

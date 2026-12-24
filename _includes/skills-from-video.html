@@ -1,0 +1,74 @@
+<link rel="stylesheet" href="{{ '/skills-from-video/stage.css' | relative_url }}">
+<script type="importmap">
+{ "imports": { "three": "{{ '/js/vendor/three/three.module.min.js' | relative_url }}" } }
+</script>
+<h2 id="visual">{{ page.demo_title }}</h2>
+<p>A person moves something in a clip of a few seconds. All the method gets is an outline of the hand, of the object, and of whatever the object ends up next to or on. From those it works out where everything was in 3D, and a robot arm repeats the move.</p>
+<p>Switch physics off and the shapes still match the picture, but the object floats, sinks or jumps. One camera cannot tell near and small from far and large. Gravity, contact and the grip of the hand settle it.</p>
+<div id="sim"><section class="sfv" id="sfv" aria-label="Interactive 3D view: from a video to a robot motion" data-poster="{{ '/images/skills-from-video.jpg' | relative_url }}"><noscript><p class="sim-fallback">This visual needs JavaScript. The text on this page covers the same ideas.</p></noscript></section></div>
+<p class="sim-caption">The clips are the 54 benchmark videos of the paper, shown as boxes because the footage belongs to the Something-Something dataset. The motions come from the solver on this page, a compact port of the research code, and not from the paper itself. The paper uses exact outlines from a segmentation network; this page uses hand-drawn boxes from the Something-Else annotations (Materzynska et al., CVPR 2020). Robot model: Franka Emika Panda from MuJoCo Menagerie.</p>
+<script type="module" src="{{ '/skills-from-video/stage.js' | relative_url }}"></script>
+
+<h2 id="how">How it works</h2>
+<p><strong>First, every frame on its own.</strong> The object becomes a box and the forearm a cylinder of known size. Their positions are adjusted until their outlines cover the ones in the video. The known size of the forearm gives a rough scale.</p>
+<p><strong>Then the whole motion at once.</strong> The hand follows one smooth curve. A small simulator moves the object: it falls, it rests on the table or on another object, and while the hand holds it, it goes where the hand goes. The simulator is differentiable, so the solver can ask how the picture would change if the hand had closed a little earlier or the object were a little larger, and correct both.</p>
+<p><strong>Last, the robot.</strong> The gripper follows the path of the hand, closes on the object when contact starts and opens when it ends.</p>
+
+<h2 id="results">What the paper found</h2>
+<div class="sfv-facts">
+  <div><b>49 of 54</b>clips solved with physics</div>
+  <div><b>26 of 54</b>solved by the same method without it</div>
+  <div><b>33 of 54</b>solved by the best earlier method, given the same outlines</div>
+</div>
+<p>There are six clips for each of nine actions, such as pulling something from left to right or putting something behind something. A clip counts as solved when the recovered motion does what its label says and obeys simple checks, such as staying above the table. The port on this page solves 47 of the 54 from boxes alone.</p>
+
+<h2 id="use">Use it, or let your agent use it</h2>
+<p>The solver is one file in Python or JavaScript. Give it boxes or outlines of the hand and the object, and it returns a path for a gripper. AI agents can also run this page directly: it is on <code>window.skillsFromVideo</code> and offered as WebMCP tools. The full guide for agents is in <a href="{{ '/skills-from-video/llms.txt' | relative_url }}">/skills-from-video/llms.txt</a>.</p>
+<div class="use">
+  <div class="use-tabs" role="tablist" aria-label="Ways to use the solver">
+    <button type="button" role="tab" aria-selected="true" aria-controls="use-py" id="tab-py">Python</button><button type="button" role="tab" aria-selected="false" aria-controls="use-js" id="tab-js" tabindex="-1">JavaScript</button><button type="button" role="tab" aria-selected="false" aria-controls="use-page" id="tab-page" tabindex="-1">On this page</button><button type="button" role="tab" aria-selected="false" aria-controls="use-cite" id="tab-cite" tabindex="-1">Cite</button>
+  </div>
+  <div class="cite-box" role="tabpanel" id="use-py" aria-labelledby="tab-py"><button class="pill copy-btn" type="button" data-copy="code-py">Copy</button><pre><code id="code-py"># curl -O {{ '/skills-from-video/skills_from_video.py' | absolute_url }}
+import skills_from_video as sfv   # needs only NumPy
+
+# hand, obj: boolean arrays (frames, height, width), such
+# as SAM 2 masks. The hand includes the visible forearm.
+clip = sfv.clip_from_masks(hand, obj, fps=12)
+motion = sfv.solve(clip)          # one to two minutes
+path = sfv.gripper_path(motion, rate=50)
+open("path.csv", "w").write(sfv.to_csv(path))</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-js" aria-labelledby="tab-js" hidden><button class="pill copy-btn" type="button" data-copy="code-js">Copy</button><pre><code id="code-js">// curl -O {{ '/skills-from-video/skills-from-video.js' | absolute_url }}
+// On the command line: node skills-from-video.js clip.json -o path.csv
+import { solve, gripperPath, toCSV } from "./skills-from-video.js";
+
+const clip = { fps: 12, width: 427, height: 240, frames: [
+  { hand: null, object: [38, 79, 200, 216], contact: false },
+  { hand: [237, 32, 396, 130], object: [94, 89, 260, 229], contact: true },
+  /* boxes in pixels, one entry per frame, at least 6 */
+] };
+const motion = solve(clip);       // a few seconds
+console.log(toCSV(gripperPath(motion, { rate: 50 })));</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-page" aria-labelledby="tab-page" hidden><button class="pill copy-btn" type="button" data-copy="code-page">Copy</button><pre><code id="code-page">const demo = window.skillsFromVideo;
+await demo.start();               // open the scene
+await demo.clips();               // the 54 clips and their scores
+await demo.load("12986");         // put a purse behind a camera
+await demo.solve();               // run the solver live
+await demo.path({ rate: 50 });    // the gripper path
+await demo.solveVideo(videoUrl,   // your own clip (beta)
+  { object: [0.12, 0.34, 0.46, 0.91] });</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-cite" aria-labelledby="tab-cite" hidden><button class="pill copy-btn" type="button" data-copy="code-cite">Copy</button><pre><code id="code-cite">{{ page.bibtex | escape }}</code></pre></div>
+</div>
+<p class="fine">Both files are free software under the <a href="{{ '/skills-from-video/LICENSE.txt' | relative_url }}">GPL-3.0</a>, like the <a href="{{ page.code_link }}">original research code</a> by Vladimir Petrik that they are based on. If they help your work, please cite the paper.</p>
+<script>
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll(".use-tabs [role=tab]"));
+  function pick(t, focus) { tabs.forEach(function (b) { var on = b === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; document.getElementById(b.getAttribute("aria-controls")).hidden = !on; }); if (focus) t.focus(); }
+  tabs.forEach(function (t, i) { t.addEventListener("click", function () { pick(t); }); t.addEventListener("keydown", function (e) { var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); } }); });
+})();
+</script>
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@graph": [
+  { "@type": "SoftwareSourceCode", "@id": "{{ page.url | absolute_url }}#code", "name": "skills-from-video: from a video of a hand moving an object to a gripper path", "description": "One-file Python and JavaScript solvers that turn boxes or outlines of a hand and an object in a short video into a 3D motion and a gripper path, using differentiable physics.", "programmingLanguage": ["Python", "JavaScript"], "license": "https://spdx.org/licenses/GPL-3.0-only.html", "url": "{{ page.url | absolute_url }}#use", "downloadUrl": ["{{ '/skills-from-video/skills_from_video.py' | absolute_url }}", "{{ '/skills-from-video/skills-from-video.js' | absolute_url }}"], "author": [{ "@type": "Person", "name": "Vladimir Petrik" }, { "@id": "{{ '/' | absolute_url }}#person" }], "isBasedOn": "{{ page.code_link }}", "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "keywords": "learning from video, differentiable physics, robot trajectory, hand-object interaction" },
+  { "@type": "WebApplication", "@id": "{{ page.url | absolute_url }}#app", "name": "From video to robot motion", "description": "Watch a robot arm repeat motions recovered from short videos, run the solver in the browser, or try your own clip. AI agents can use it through window.skillsFromVideo or WebMCP tools.", "url": "{{ page.url | absolute_url }}#visual", "applicationCategory": "EducationalApplication", "browserRequirements": "Requires WebGL 2", "operatingSystem": "Any", "isAccessibleForFree": true, "author": { "@id": "{{ '/' | absolute_url }}#person" }, "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "softwareHelp": "{{ '/skills-from-video/llms.txt' | absolute_url }}" }
+] }
+</script>

@@ -34,6 +34,8 @@ layout: default
 
   {% if page.visual == "garden" %}
   {% include rtvs-garden.html %}
+  {% elsif page.visual == "skills" %}
+  {% include skills-from-video.html %}
   {% elsif page.demo %}
   <h2 id="visual">{{ page.demo_title | default: "Try it" }}</h2>
   <p>{{ page.demo_text }}</p>
