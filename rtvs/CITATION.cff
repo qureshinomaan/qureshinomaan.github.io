@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use this code or method, please cite the paper."
 title: "RTVS: visual servoing from optical flow"
 type: software
+license: MIT
 authors:
   - { given-names: "M. Nomaan", family-names: Qureshi }
 url: "https://qureshinomaan.github.io/papers/rtvs/"

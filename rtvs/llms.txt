@@ -5,6 +5,7 @@
 - Paper page: https://qureshinomaan.github.io/papers/rtvs/
 - DOI: https://doi.org/10.1109/IROS51168.2021.9636290
 - Research code: https://github.com/VedanshM/RTVS
+- Licence: `rtvs.py` and `rtvs.js` are MIT (https://qureshinomaan.github.io/rtvs/LICENSE.txt). Use them in any project, commercial ones included, and keep the notice. A citation is appreciated.
 - The files below are compact re-implementations written for the web. They are not the paper's code and do not reproduce its results.
 
 ## Python (needs NumPy)
