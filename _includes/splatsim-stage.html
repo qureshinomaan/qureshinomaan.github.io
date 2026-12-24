@@ -1,0 +1,95 @@
+{%- assign media = '/splatsim/media/' | relative_url -%}
+<link rel="stylesheet" href="{{ '/splatsim/stage.css' | relative_url }}">
+<script type="importmap">
+{ "imports": {
+    "three": "{{ '/js/vendor/three/three.module.min.js' | relative_url }}",
+    "three/addons/": "{{ '/js/vendor/three/addons/' | relative_url }}",
+    "@sparkjsdev/spark": "{{ '/js/vendor/spark/spark.module.min.js' | relative_url }}"
+} }
+</script>
+<h2 id="visual">Five robots, made of splats</h2>
+<p>Everything on this table is made of 3D Gaussian splats. A physics simulator moves the robots, and every splat rides on one link of its robot. So the picture looks like a photo while the motion comes from simulation, which is the idea behind SplatSim.</p>
+<div id="sim"><section class="lab" id="splatsim-stage" aria-label="Five robots made of Gaussian splats">
+  <div class="lab-stage"><div class="lab-gate">
+    <video muted loop playsinline autoplay preload="metadata" poster="{{ media }}lineup.jpg" width="1600" height="520" aria-label="ALOHA 2, a Franka Panda, two YAM arms, a UR5 and an SO-101 picking up fruit and blocks on one long table"><source src="{{ media }}lineup.mp4" type="video/mp4"></video>
+    <div><button type="button" class="lab-go">Open it in 3D</button><span>Pose the robots, play their tasks and look through their cameras. Loads about 4 MB.</span></div>
+  </div></div>
+  <div class="lab-bar" hidden></div>
+</section></div>
+<noscript><p>The live version needs JavaScript. The film, the pictures and the commands below work without it.</p></noscript>
+<p class="sim-caption">The UR5, the lab, the apple and the banana are real scans from the paper. The other four robots are splats sampled from their public simulator models, and the plate and the block were made in simulation. The tasks were recorded in the MuJoCo physics engine, with simulated contact and friction. This is a new toolkit built on the paper's idea, and it produces no results from the paper.</p>
+<script type="module" src="{{ '/splatsim/stage.js' | relative_url }}"></script>
+<script>
+(function () { var v = document.querySelector(".lab-gate video"); if (v && matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); } })();
+</script>
+
+<h2 id="real2sim">From a raw scan to training data</h2>
+<p>One command does the whole pipeline. These three pictures come from a single run on the paper's real UR5 scan, turned to a random orientation and scale first, with no joint angles given.</p>
+<ol class="ss-steps ss-wide">
+  <li><img src="{{ media }}raw.jpg" width="800" height="500" loading="lazy" alt="A Gaussian splat scan of a UR5 on a table, tilted"><b>1. A raw scan goes in</b>Any scale, any orientation, straight from 3DGS training.</li>
+  <li><img src="{{ media }}moving.jpg" width="800" height="500" loading="lazy" alt="The same robot in a new pose, each link in its own colour"><b>2. It becomes a robot that moves</b>The tool finds the table, the robot and its pose, then gives every splat the link it belongs to.</li>
+  <li><img src="{{ media }}data.jpg" width="800" height="500" loading="lazy" alt="Frames from the front, wrist and top cameras while the robot puts an apple on a plate"><b>3. Training data comes out</b>The robot does the task in simulation and its cameras record a LeRobot dataset.</li>
+</ol>
+<div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-auto">Copy</button><pre><code id="code-auto">splatsim auto --splat point_cloud.ply --robot ur5 \
+  --task "put the apple on the plate" --episodes 10 --out my_data</code></pre></div>
+<p class="fine">This one is in beta. Give the joint angles from the scan if you know them: it is quicker and more reliable. When the match is poor, the tool says so and stops instead of guessing.</p>
+
+<h2 id="robots">Pick a robot</h2>
+<ul class="ss-bots ss-wide">
+  <li><img src="{{ media }}ur5.jpg" width="800" height="500" loading="lazy" alt="UR5 lifting an apple in the lab"><b>UR5</b><span>The real robot from the paper, scanned with its Robotiq 2F-85 gripper.</span></li>
+  <li><img src="{{ media }}franka.jpg" width="800" height="500" loading="lazy" alt="Franka Panda lifting an apple in the lab"><b>Franka Panda</b><span>With the Franka Hand, plus front, top and wrist cameras.</span></li>
+  <li><img src="{{ media }}yam.jpg" width="800" height="500" loading="lazy" alt="Two YAM arms, one holding a banana over a plate"><b>Bimanual YAM</b><span>I2RT's station: two arms 61 cm apart, one overhead and two wrist D405 cameras where I2RT puts them.</span></li>
+  <li><img src="{{ media }}aloha.jpg" width="800" height="500" loading="lazy" alt="ALOHA 2 placing a banana next to a block on a plate"><b>ALOHA 2</b><span>Two ViperX arms facing each other, with ALOHA 2's own camera positions.</span></li>
+  <li><img src="{{ media }}so101.jpg" width="800" height="500" loading="lazy" alt="SO-101 lifting an apple"><b>SO-101</b><span>The small open-source arm many people use with LeRobot.</span></li>
+</ul>
+<p>Any other arm works from its URDF or MuJoCo file. You can pose it and photograph it; the pick-and-place tasks need one of the five above.</p>
+
+<h2 id="use">Use it, or let your agent use it</h2>
+<p>It is a small Python package that runs on an ordinary computer, without a GPU. Every command ends with one line of JSON that says what was made, or what to change. We tested it with small language models that had only the guide to go on, and fixed what tripped them up. AI agents can also drive this page directly, through <code>window.splatsim</code> or WebMCP tools. The guide is one page of text: <a href="{{ '/splatsim/llms.txt' | relative_url }}">/splatsim/llms.txt</a>.</p>
+<div class="use">
+  <div class="use-tabs" role="tablist" aria-label="Ways to use SplatSim">
+    <button type="button" role="tab" aria-selected="true" aria-controls="use-ask" id="tab-ask">Ask an agent</button><button type="button" role="tab" aria-selected="false" aria-controls="use-sh" id="tab-sh" tabindex="-1">Terminal</button><button type="button" role="tab" aria-selected="false" aria-controls="use-py" id="tab-py" tabindex="-1">Python</button><button type="button" role="tab" aria-selected="false" aria-controls="use-page" id="tab-page" tabindex="-1">On this page</button><button type="button" role="tab" aria-selected="false" aria-controls="use-cite" id="tab-cite" tabindex="-1">Cite</button>
+  </div>
+  <div class="cite-box" role="tabpanel" id="use-ask" aria-labelledby="tab-ask"><button class="pill copy-btn" type="button" data-copy="code-ask">Copy</button><pre class="wrap"><code id="code-ask">Read {{ '/splatsim/llms.txt' | absolute_url }}, install SplatSim, and make me 10 episodes of two YAM arms putting an apple on a plate as a LeRobot dataset. Show me the preview picture.</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-sh" aria-labelledby="tab-sh" hidden><button class="pill copy-btn" type="button" data-copy="code-sh">Copy</button><pre><code id="code-sh">pip install {{ '/splatsim/splatsim_easy-0.1.0-py3-none-any.whl' | absolute_url }}
+
+# pose a robot and take its picture (angles in degrees)
+splatsim image --robot franka --deg "0 -20 0 -135 0 115 45" --objects apple,plate --out franka.png
+
+# pick-and-place episodes as a LeRobot dataset
+splatsim data --robot yam --task "put the apple on the plate" --episodes 10 --out my_data
+
+# your own scan of a real robot, made movable
+splatsim scan --splat point_cloud.ply --robot ur5 --deg "0 -90 90 -90 -90 0" --out my_ur5</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-py" aria-labelledby="tab-py" hidden><button class="pill copy-btn" type="button" data-copy="code-py">Copy</button><pre><code id="code-py">from splatsim_easy import Sim, make_dataset, rig
+
+sim = Sim("yam", objects=["apple", "plate"])
+sim.reach(0.4, 0.2, 0.15, arm="left")           # metres: x forward, y left, z up
+image = sim.image("top")                        # numpy array from the overhead camera
+print(sim.run("put the apple on the plate"))    # physics decides whether it worked
+
+make_dataset("yam", "put the apple on the plate", episodes=10, out="my_data")
+rig("point_cloud.ply", "ur5", out="my_ur5", deg=[0, -90, 90, -90, -90, 0])</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-page" aria-labelledby="tab-page" hidden><button class="pill copy-btn" type="button" data-copy="code-page">Copy</button><pre><code id="code-page">await splatsim.load("franka");                  // or ur5, yam, aloha, so101
+await splatsim.setJoints({ deg: [0, -20, 0, -135, 0, 115, 45], grip: 1 });
+await splatsim.reach({ x: 0.5, y: 0.1, z: 0.2 });
+await splatsim.play("put the apple on the plate");
+const png = await splatsim.image("wrist");      // a data URL
+splatsim.state();</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-cite" aria-labelledby="tab-cite" hidden><button class="pill copy-btn" type="button" data-copy="code-cite">Copy</button><pre><code id="code-cite">{{ page.bibtex | escape }}</code></pre></div>
+</div>
+<p class="fine">The package is plain Python under the MIT licence. It is not the code behind the paper's results, which is on <a href="{{ page.code_link }}">GitHub</a>. Nobody has yet trained a policy on this toolkit's data and tried it on a real robot; the paper did that with its own pipeline.</p>
+<script>
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll(".use-tabs [role=tab]"));
+  function pick(t, focus) { tabs.forEach(function (b) { var on = b === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; document.getElementById(b.getAttribute("aria-controls")).hidden = !on; }); if (focus) t.focus(); }
+  tabs.forEach(function (t, i) { t.addEventListener("click", function () { pick(t); }); t.addEventListener("keydown", function (e) { var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); } }); });
+})();
+</script>
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@graph": [
+  { "@type": "SoftwareSourceCode", "@id": "{{ page.url | absolute_url }}#code", "name": "splatsim_easy: Gaussian splat robot simulation without a GPU", "description": "Pose UR5, Franka, bimanual YAM, ALOHA 2 and SO-101 robots as 3D Gaussian splats, make LeRobot datasets of pick-and-place tasks, and turn a Gaussian splat scan of a real robot into a movable one (real2sim).", "programmingLanguage": "Python", "runtimePlatform": "Python 3.10 or newer, CPU only", "license": "https://spdx.org/licenses/MIT.html", "version": "0.1.0", "url": "{{ page.url | absolute_url }}#use", "codeRepository": "{{ page.code_link }}", "downloadUrl": "{{ '/splatsim/splatsim_easy-0.1.0-py3-none-any.whl' | absolute_url }}", "softwareHelp": "{{ '/splatsim/llms.txt' | absolute_url }}", "author": { "@id": "{{ '/' | absolute_url }}#person" }, "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "keywords": "real2sim, real2sim2real, sim2real, 3D Gaussian Splatting, digital twin, robot simulation, synthetic data, LeRobot, MuJoCo, bimanual YAM, Franka, UR5, ALOHA 2, SO-101" },
+  { "@type": "WebApplication", "@id": "{{ page.url | absolute_url }}#app", "name": "SplatSim in the browser", "description": "Five robots as Gaussian splats in the browser. People can pose them by hand, and AI agents can drive them through window.splatsim or WebMCP tools.", "url": "{{ page.url | absolute_url }}#visual", "applicationCategory": "EducationalApplication", "browserRequirements": "Requires WebGL 2", "operatingSystem": "Any", "isAccessibleForFree": true, "author": { "@id": "{{ '/' | absolute_url }}#person" }, "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "softwareHelp": "{{ '/splatsim/llms.txt' | absolute_url }}" },
+  { "@type": "VideoObject", "@id": "{{ page.url | absolute_url }}#film", "name": "Five robots as Gaussian splats: ALOHA 2, Franka, bimanual YAM, UR5 and SO-101", "description": "Five table-top robots rendered as 3D Gaussian splats do pick-and-place tasks on one long table. The motion comes from a physics simulator.", "thumbnailUrl": "{{ '/splatsim/media/lineup.jpg' | absolute_url }}", "contentUrl": "{{ '/splatsim/media/lineup.mp4' | absolute_url }}", "uploadDate": "2026-12-24", "duration": "PT12S", "isFamilyFriendly": true, "creator": { "@id": "{{ '/' | absolute_url }}#person" } }
+] }
+</script>

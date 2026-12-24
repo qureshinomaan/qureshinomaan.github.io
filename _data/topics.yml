@@ -1,9 +1,9 @@
 - slug: sim-to-real
-  name: "Sim-to-real transfer"
-  blurb: "Training robot policies in simulation and deploying them on real robots without real-world fine-tuning."
+  name: "Sim-to-real and real-to-sim"
+  blurb: "Training robot policies in simulation and deploying them on real robots without real-world fine-tuning, with simulations built from scans of the real robot and scene (real2sim, real2sim2real)."
 - slug: gaussian-splatting
   name: "Gaussian Splatting for robotics"
-  blurb: "Using 3D Gaussian Splatting captures of real scenes as the rendering layer of a robot simulator."
+  blurb: "Using 3D Gaussian Splatting (3DGS) captures of real robots and scenes as the rendering layer of a robot simulator, for photo-like synthetic data and digital twins."
 - slug: visual-servoing
   name: "Visual servoing and optical flow"
   blurb: "Controlling a robot or camera from images: moving until the current view matches a goal view, often by driving the optical flow between them to zero."
