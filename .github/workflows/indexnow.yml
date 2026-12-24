@@ -1,0 +1,16 @@
+name: Tell search engines about updates
+# Runs the site's own _tools/indexnow.sh after GitHub Pages has published a new version.
+on:
+  workflow_run:
+    workflows: ["pages-build-deployment", "pages build and deployment"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh _tools/indexnow.sh
