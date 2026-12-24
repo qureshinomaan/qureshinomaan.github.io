@@ -27,7 +27,9 @@
     {%- else -%}
         {%- assign canonical = url -%}
     {%- endif -%}
-    {%- if page.image -%}
+    {%- if page.share_image -%}
+        {%- assign share_image = page.share_image | absolute_url -%}
+    {%- elsif page.image -%}
         {%- assign share_image = page.image | absolute_url -%}
     {%- else -%}
         {%- assign share_image = site.og_image | absolute_url -%}
@@ -45,6 +47,9 @@
     <meta name="msvalidate.01" content="{{ site.bing_site_verification }}">
     {%- endif %}
     <link rel="canonical" href="{{ canonical }}">
+    {%- if page.collection == "papers" %}
+    <link rel="alternate" type="text/plain" title="Plain-text version of this page" href="{{ '/text/' | append: page.slug | append: '.txt' | absolute_url }}">
+    {%- endif %}
     {%- if page.noindex %}
     <meta name="robots" content="noindex, follow">
     {%- else %}
@@ -114,7 +119,10 @@
     <meta property="og:description" content="{{ desc }}">
     <meta property="og:url" content="{{ canonical }}">
     <meta property="og:image" content="{{ share_image }}">
-    {%- if page.image_w and page.image_h %}
+    {%- if page.share_image %}
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    {%- elsif page.image_w and page.image_h %}
     <meta property="og:image:width" content="{{ page.image_w }}">
     <meta property="og:image:height" content="{{ page.image_h }}">
     {%- endif %}
@@ -241,6 +249,9 @@
         {%- endfor %}
       ],
       "datePublished": {{ page.pub_date | replace: "/", "-" | jsonify }},
+      {%- if page.last_modified_at %}
+      "dateModified": "{{ page.last_modified_at | date: '%Y-%m-%d' }}",
+      {%- endif %}
       "inLanguage": "en",
       "isAccessibleForFree": true,
       "isPartOf": { "@type": "PublicationEvent", "name": {{ page.venue | jsonify }} },

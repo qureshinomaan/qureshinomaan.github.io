@@ -7,6 +7,9 @@
 - slug: visual-servoing
   name: "Visual servoing and optical flow"
   blurb: "Controlling a robot or camera from images: moving until the current view matches a goal view, often by driving the optical flow between them to zero."
+- slug: world-models
+  name: "World models and goal imagination"
+  blurb: "Predicting what a robot will see and acting on the prediction. Imagine2Servo generates the next goal view with a diffusion model. RTVS predicts the image motion each camera velocity will cause and picks the best one. Both are close relatives of world models: they predict observations, then use the predictions to choose motion."
 - slug: robot-manipulation
   name: "Robot manipulation"
   blurb: "Learning and planning for robot arms that pick, place, push and otherwise interact with objects."

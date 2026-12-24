@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+paper: disentangling-planning-and-control
+---
+{% include paper-text.txt %}

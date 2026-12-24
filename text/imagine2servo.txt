@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+paper: imagine2servo
+---
+{% include paper-text.txt %}

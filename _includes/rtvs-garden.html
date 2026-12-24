@@ -1,0 +1,62 @@
+<link rel="stylesheet" href="{{ '/rtvs/garden.css' | relative_url }}">
+<script type="importmap">
+{ "imports": {
+    "three": "{{ '/js/vendor/three/three.module.min.js' | relative_url }}",
+    "three/addons/": "{{ '/js/vendor/three/addons/' | relative_url }}",
+    "@sparkjsdev/spark": "{{ '/js/vendor/spark/spark.module.min.js' | relative_url }}"
+} }
+</script>
+<h2 id="visual">See the flow, and the matrix that moves it</h2>
+<p>You are looking through a robot's camera in a real garden. Colour shows the optical flow still left between this view and the goal view: hue is its direction, strength is its size. RTVS turns that flow into a camera velocity, and the garden's real colours return as the camera arrives.</p>
+<div id="sim"><section class="lab" id="rtvs-lab" aria-label="Interactive visual servoing scene" data-poster="{{ '/images/rtvs-garden.jpg' | relative_url }}"><noscript><p class="sim-fallback">This visual needs JavaScript. The text on this page covers the same ideas.</p></noscript></section></div>
+<p class="sim-caption">The controller is a compact browser version of RTVS: the paper's network shape, eight samples and one training step per tick. Flow and depth come from the captured scene's geometry, where the paper uses a flow network. It produces no results from the paper. {{ page.demo_credit }}</p>
+<script type="module" src="{{ '/rtvs/garden.js' | relative_url }}"></script>
+
+<h2 id="matrix">Reading the interaction matrix</h2>
+<p>The interaction matrix L(Z) says how every pixel moves when the camera moves. It has two rows, for horizontal and vertical image motion, and six columns, one per way the camera can move. Drawn over a whole view, each column is a picture of flow.</p>
+<p><strong>The first three columns need depth.</strong> They are divided by Z, so near things move more: the table glows against the lawn. <strong>The last three do not.</strong> Turning the camera moves everything at the same rate, near or far, so those pictures are smooth.</p>
+<p>Multiply each column by its velocity, add the six up, and you have the flow that motion will cause. Servoing runs this backwards: find the velocity whose predicted flow matches the flow to the goal. RTVS does it by letting a small network propose eight velocities, scoring each through L(Z), and training the network a little on every tick.</p>
+
+<h2 id="results">What the paper found</h2>
+<div class="rt-facts">
+  <div><b>10.52 Hz</b>control rate, with optical flow included</div>
+  <div><b>166 s</b>average servoing time, against 655 s for DeepMPCVS</div>
+  <div><b>2 cm, 0.59&deg;</b>average final error, from 1.66 m and 21.4&deg; at the start</div>
+</div>
+<p>Measured in the Habitat simulator on eight indoor scenes (Tables II and III of the paper).</p>
+
+<h2 id="use">Use it, or let your agent use it</h2>
+<p>The controller is one small file in Python or JavaScript. Give it optical flow and depth, and it returns a six-number camera velocity. AI agents can also run this page directly: the scene is on <code>window.rtvs</code> and offered as WebMCP tools. The full guide for agents is in <a href="{{ '/rtvs/llms.txt' | relative_url }}">/rtvs/llms.txt</a>.</p>
+<div class="use">
+  <div class="use-tabs" role="tablist" aria-label="Ways to use RTVS">
+    <button type="button" role="tab" aria-selected="true" aria-controls="use-py" id="tab-py">Python</button><button type="button" role="tab" aria-selected="false" aria-controls="use-js" id="tab-js" tabindex="-1">JavaScript</button><button type="button" role="tab" aria-selected="false" aria-controls="use-page" id="tab-page" tabindex="-1">On this page</button><button type="button" role="tab" aria-selected="false" aria-controls="use-cite" id="tab-cite" tabindex="-1">Cite</button>
+  </div>
+  <div class="cite-box" role="tabpanel" id="use-py" aria-labelledby="tab-py"><button class="pill copy-btn" type="button" data-copy="code-py">Copy</button><pre><code id="code-py"># curl -O {{ '/rtvs/rtvs.py' | absolute_url }}    (needs only NumPy)
+from rtvs import RTVS, from_images
+
+controller = RTVS()
+while servoing:
+    points = from_images(flow, depth, fx, fy, cx, cy)   # flow: HxWx2 pixels, current view to goal view
+    v = controller.step(*points)                        # [vx vy vz wx wy wz], m/s and rad/s</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-js" aria-labelledby="tab-js" hidden><button class="pill copy-btn" type="button" data-copy="code-js">Copy</button><pre><code id="code-js">import { RTVS, PointWorld, servo, interactionMatrix } from "{{ '/rtvs/rtvs.js' | absolute_url }}";
+
+console.log(interactionMatrix(0.1, -0.2, 1.5));        // the 2x6 matrix for one pixel
+console.log(servo(new PointWorld({ seed: 1 })));       // servo a simulated camera to its goal</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-page" aria-labelledby="tab-page" hidden><button class="pill copy-btn" type="button" data-copy="code-page">Copy</button><pre><code id="code-page">await rtvs.start();                                     // open the garden
+rtvs.state();                                           // flow error, poses, suggested velocities
+await rtvs.act([0.2, 0, 0, 0, 0, 0], 1);                // move the camera right for a second
+await rtvs.servo({ controller: "rtvs" });               // let the controller finish
+rtvs.probe(0.6, 0.5);                                   // depth and L(Z) at one pixel</code></pre></div>
+  <div class="cite-box" role="tabpanel" id="use-cite" aria-labelledby="tab-cite" hidden><button class="pill copy-btn" type="button" data-copy="code-cite">Copy</button><pre><code id="code-cite">{{ page.bibtex | escape }}</code></pre></div>
+</div>
+<p class="fine">These are compact re-implementations for learning and prototyping. If they help your work, please cite the paper.{% if page.code_link %} The authors' research code is on <a href="{{ page.code_link }}">GitHub</a>.{% endif %}</p>
+<script>
+(function () {
+  var tabs = [].slice.call(document.querySelectorAll(".use-tabs [role=tab]"));
+  function pick(t, focus) { tabs.forEach(function (b) { var on = b === t; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; document.getElementById(b.getAttribute("aria-controls")).hidden = !on; }); if (focus) t.focus(); }
+  tabs.forEach(function (t, i) { t.addEventListener("click", function () { pick(t); }); t.addEventListener("keydown", function (e) { var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); } }); });
+})();
+</script>
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "SoftwareSourceCode", "@id": "{{ page.url | absolute_url }}#code", "name": "rtvs: visual servoing from optical flow in one file", "description": "One-file Python and JavaScript versions of the RTVS visual servoing controller, with the interaction matrix, a least-squares baseline and a practice environment.", "programmingLanguage": ["Python", "JavaScript"], "url": "{{ page.url | absolute_url }}#use", "downloadUrl": ["{{ '/rtvs/rtvs.py' | absolute_url }}", "{{ '/rtvs/rtvs.js' | absolute_url }}"], "author": { "@id": "{{ '/' | absolute_url }}#person" }, "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "keywords": "visual servoing, interaction matrix, image Jacobian, optical flow, model predictive control" }
+</script>

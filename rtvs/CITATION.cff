@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this code or method, please cite the paper."
+title: "RTVS: visual servoing from optical flow"
+type: software
+authors:
+  - { given-names: "M. Nomaan", family-names: Qureshi }
+url: "https://qureshinomaan.github.io/papers/rtvs/"
+preferred-citation:
+  type: conference-paper
+  title: "RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing"
+  authors:
+    - { given-names: "M. Nomaan", family-names: Qureshi }
+    - { given-names: Pushkal, family-names: Katara }
+    - { given-names: Abhinav, family-names: Gupta }
+    - { given-names: Harit, family-names: Pandya }
+    - { given-names: "Y V S", family-names: Harish }
+    - { given-names: AadilMehdi, family-names: Sanchawala }
+    - { given-names: Gourav, family-names: Kumar }
+    - { given-names: Brojeshwar, family-names: Bhowmick }
+    - { given-names: "K. Madhava", family-names: Krishna }
+  collection-title: "2021 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)"
+  year: 2021
+  start: 3798
+  end: 3805
+  doi: "10.1109/IROS51168.2021.9636290"
