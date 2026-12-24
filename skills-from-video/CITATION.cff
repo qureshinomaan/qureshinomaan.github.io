@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this code or method, please cite the paper."
+title: "skills-from-video: from a video of a hand moving an object to a path a gripper can follow"
+type: software
+license: GPL-3.0-only
+authors:
+  - { given-names: Vladimir, family-names: Petrik }
+  - { given-names: "M. Nomaan", family-names: Qureshi }
+url: "https://qureshinomaan.github.io/papers/skills-from-video-differentiable-physics/"
+preferred-citation:
+  type: conference-paper
+  title: "Learning Object Manipulation Skills from Video via Approximate Differentiable Physics"
+  authors:
+    - { given-names: Vladimir, family-names: Petrik }
+    - { given-names: "Mohammad Nomaan", family-names: Qureshi }
+    - { given-names: Josef, family-names: Sivic }
+    - { given-names: Makarand, family-names: Tapaswi }
+  collection-title: "2022 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)"
+  year: 2022
+  start: 7375
+  end: 7382
+  doi: "10.1109/IROS47612.2022.9982084"

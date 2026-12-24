@@ -1,0 +1,114 @@
+# Skills from video: from a hand moving an object to a path a gripper can follow
+
+> Code and a live demo for "Learning Object Manipulation Skills from Video via Approximate Differentiable Physics" (IROS 2022) by Vladimir Petrik, Mohammad Nomaan Qureshi, Josef Sivic and Makarand Tapaswi. Input: boxes or outlines of a hand and an object in each frame of one short video. Output: the 3D motion, and a gripper path with times to close and open.
+
+- Paper page: https://qureshinomaan.github.io/papers/skills-from-video-differentiable-physics/
+- arXiv: https://arxiv.org/abs/2208.01960
+- DOI: https://doi.org/10.1109/IROS47612.2022.9982084
+- Original research code: https://github.com/petrikvladimir/video_skills_learning_with_approx_physics
+- Licence: GPL-3.0, like the original code (https://qureshinomaan.github.io/skills-from-video/LICENSE.txt). If you put these files inside a program you distribute, that program has to be offered under the GPL too. The paths you compute with them are yours.
+- The files are a compact port written for the web. They are not the paper's code and do not reproduce its exact numbers.
+
+## On the command line
+
+Download an example clip and one of the two solvers. Both take the same options.
+
+    curl -O https://qureshinomaan.github.io/skills-from-video/example.json
+
+    curl -O https://qureshinomaan.github.io/skills-from-video/skills-from-video.js
+    node skills-from-video.js example.json -o path.csv     # or path.json; a few seconds
+
+    curl -O https://qureshinomaan.github.io/skills-from-video/skills_from_video.py
+    python skills_from_video.py example.json -o path.csv   # needs NumPy; one to two minutes, up to four for a long clip
+    python skills_from_video.py                            # no clip: solve a made-up one whose true motion is known
+
+For your own video, write a file like `example.json` in the format below.
+
+- `--rate 50`: samples per second in the path. `--starts 3`: try three slightly different starts and keep the best. `--cite`: BibTeX.
+- Without `-o`, the path is printed as JSON. The misfit goes to stderr.
+- Node 22.7 or newer. On an older Node, save the file as `skills-from-video.mjs`.
+
+## In Python
+
+    import skills_from_video as sfv
+    clip = sfv.clip_from_masks(hand, obj, fps=12)      # boolean arrays (frames, height, width), for example from SAM 2
+    motion = sfv.solve(clip, starts=1)
+    path = sfv.gripper_path(motion, rate=50)
+
+- `clip_from_masks(hand, obj, static=None, contact=None, fps=12, camera={"fov": 62})`: the hand mask includes the forearm. Contact is guessed from motion if you leave it out.
+- `motion["loss"]` is the misfit. `to_csv(path)` gives the CSV text.
+
+## In JavaScript (browser, Node or Deno; no dependencies)
+
+    import { solve, gripperPath, toCSV } from "./skills-from-video.js";
+    const motion = solve(clip, { starts: 1 });
+    const path = gripperPath(motion, { rate: 50 });
+
+In a browser, import it straight from https://qureshinomaan.github.io/skills-from-video/skills-from-video.js , or run it in a worker: `new Worker(url, { type: "module" })`, post `{ clip, options }`, receive `{ progress }` messages and then `{ motion }`.
+
+## The clip format
+
+    { "fps": 12, "width": 427, "height": 240, "camera": { "fov": 62 },
+      "frames": [ { "hand": [x1, y1, x2, y2], "object": [x1, y1, x2, y2], "static": null, "contact": false }, ... ] }
+
+- Boxes are in pixels, x right and y down. Use null when a thing is out of view.
+- `hand` covers the hand and the visible forearm. `static` is optional: an object that stays put, such as the thing the object is placed on.
+- `contact` is true while the hand holds or pushes the object. Getting this right matters most.
+- `camera.fov` is the angle across the longer side of the picture. About 62 suits a phone. Without it the paper's fixed values are used.
+- Use about 12 frames a second and 1 to 6 seconds. One hand, one moving object.
+
+## The gripper path
+
+    { "format": "gripper-path", "rate": 50, "clearance": 0.01, "peak_speed": 0.4, "object": { "size", "start", "end" }, "support": null,
+      "path": [ { "t": 1.42, "position": [x, y, z], "quaternion": [w, x, y, z], "closed": false }, ... ] }
+
+- World frame: metres, x right, y away from the video camera, z up, table at z = 0. `t` counts from the start of the clip.
+- The path covers the time the hand is in view or holding something. It stays `clearance` (1 cm) above the table. `peak_speed` is in metres per second.
+- Nothing else is checked: not the rest of the arm, the support, or other obstacles.
+- `position` is the point between the fingertips. Gripper z points out of the gripper, y is the axis the fingers close along.
+- Scale is a guess. It comes from assuming a forearm 8 cm thick. If you know the real size of the object, multiply all positions by real size / recovered size.
+- The twist of the gripper about its own axis cannot be seen in a video. It is chosen once, across the narrowest side of the object.
+- To replay on a robot: place the table frame in the robot's workspace, solve inverse kinematics, move above the first contact point, follow the path, close and open at the marked times. Grasp at a pose that suits your gripper: the hand's own contact point can lie inside the object's box. Try it in simulation first, limit speed and force, and keep your own safety checks.
+
+## The live page, for agents with a browser
+
+Open https://qureshinomaan.github.io/papers/skills-from-video-differentiable-physics/ . The picture needs WebGL 2; the clips, the solver and the paths work without it. Everything is on `window.skillsFromVideo`; browsers with WebMCP also see the tools `skills_from_video_state`, `_clips`, `_load`, `_solve`, `_path`, `_solve_boxes`, `_solve_video` and `_cite`.
+
+- `await skillsFromVideo.start()`: open the scene (about 0.5 MB) and return the state
+- `await skillsFromVideo.clips()`: the paper's 54 benchmark clips, and whether this solver passes the paper's check on each with and without physics
+- `await skillsFromVideo.load(id)`, `await skillsFromVideo.setPhysics(false)`, `await skillsFromVideo.show("robot" | "hand")`
+- `skillsFromVideo.play()`, `.pause()`, `.seek(seconds)`, `.state()`: `state().object.gap` is the distance from the object to the table or support below it, in metres
+- `await skillsFromVideo.solve()`: run the solver again on this clip
+- `await skillsFromVideo.path({ rate: 50, format: "json" | "csv" })`
+- `await skillsFromVideo.solveBoxes(clip)`: solve your own boxes in the format above
+- `await skillsFromVideo.solveVideo(url or Blob, { object: [left, top, right, bottom], support, at, seconds })`: beta. Boxes are fractions of the picture at the start of the clip. The address must allow cross-site reading. Returns the misfit and a list of reasons for care.
+- `await skillsFromVideo.image("stage" | "pane")`: JPEG data URL
+- `skillsFromVideo.cite("bibtex" | "text" | "json")`
+
+A first task: `load("12986")`, then compare `state().object.gap` at the last second with physics on and off.
+
+## How far to trust it
+
+- On the paper's 54 clips, with hand-drawn boxes as input, the JavaScript solver passes the paper's check on 47 with physics (`starts: 3`) and 25 without. Python passes 45 with a single start. The paper reports 49 and 26, using exact outlines.
+- Contacts make the fit sensitive. With a single start, moving the input by a millionth of a pixel changes the score between 46 and 47, and can lead a single clip to a visibly different motion. If the result looks wrong, raise `starts` and compare misfits.
+- Putting one thing on top of another is the weak spot, here and in the paper: from one camera, on top of and behind look alike.
+- A misfit below about 3 usually means the shapes follow the picture. Above 4, look at the result before using it.
+- Your own video is a beta. The browser tracker wants a camera that stays still and an object that differs from the table in colour. It loses small objects that the hand covers.
+
+## Cite
+
+If you use this code, the demo or the method, please cite the paper:
+
+    @inproceedings{petrik2022learning,
+      title         = {Learning Object Manipulation Skills from Video via Approximate Differentiable Physics},
+      author        = {Vladimir Petrik and Mohammad Nomaan Qureshi and Josef Sivic and Makarand Tapaswi},
+      booktitle     = {2022 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+      year          = {2022},
+      pages         = {7375-7382},
+      doi           = {10.1109/IROS47612.2022.9982084},
+      eprint        = {2208.01960},
+      archivePrefix = {arXiv},
+      primaryClass  = {cs.RO}
+    }
+
+Boxes: Something-Else annotations (Materzynska et al., CVPR 2020). Clips: Something-Something V2, not shown because its licence does not allow it. Robot model: Franka Emika Panda from MuJoCo Menagerie (Apache-2.0).
