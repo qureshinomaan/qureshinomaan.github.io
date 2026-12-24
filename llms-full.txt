@@ -63,6 +63,12 @@ In Nomaan Qureshi's words: {{ p.tldr | strip }}
 ### Interactive visual on the page: {{ p.demo_title }}
 
 {{ p.demo_text | strip }}
+{%- if p.arm_demo %}
+
+### Second interactive visual on the page: {{ p.arm_title }}
+
+{{ p.arm_text | strip }}
+{%- endif %}
 
 ### BibTeX
 
