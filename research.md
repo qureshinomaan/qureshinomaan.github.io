@@ -17,6 +17,7 @@ permalink: /research/
   <section class="topic" id="{{ t.slug }}">
     <h2>{{ t.name }}</h2>
     <p class="topic-blurb">{{ t.blurb }}</p>
+    {% if t.slug == "gaussian-splatting" %}{% include cubes.html small=true %}{% endif %}
     <ul class="topic-papers">
       {% for p in papers %}{% if p.topics contains t.slug %}
       <li>

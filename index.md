@@ -32,6 +32,7 @@ title: Nomaan Qureshi
 <section class="section" id="research">
     <h2>Research</h2>
     <p class="statement">I want to solve robot manipulation. While most animals can walk or run, very few can manipulate their environments like humans do. There is an inherent simplicity yet profound intrigue in manipulation problems that captivates me.</p>
+    {% include cubes.html %}
 </section>
 
 <section class="section" id="news">
@@ -67,7 +68,11 @@ title: Nomaan Qureshi
     {%- assign slug = pub.url | remove: "/papers/" | remove: "/" -%}
     <article class="pub{% if pub.highlight %} is-featured{% endif %}" id="{{ slug }}">
         <a class="pub-media{% if pub.thumb_fit == 'contain' %} fit-contain{% endif %}" href="{{ pub.url | relative_url }}" tabindex="-1" aria-hidden="true">
-            {%- if pub.video %}
+            {%- if pub.card_video %}
+            <video muted loop playsinline preload="none" data-autoplay poster="{{ pub.card_image | relative_url }}" width="{{ pub.card_w }}" height="{{ pub.card_h }}" aria-label="Clip for {{ pub.short | default: pub.title | escape }}">
+                <source src="{{ pub.card_video | relative_url }}" type="video/mp4">
+            </video>
+            {%- elsif pub.video %}
             <video muted loop playsinline preload="none" data-autoplay poster="{{ pub.image | relative_url }}" width="{{ pub.image_w }}" height="{{ pub.image_h }}" aria-label="Teaser clip for {{ pub.short | default: pub.title | escape }}">
                 <source src="{{ pub.video | relative_url }}" type="video/mp4">
             </video>

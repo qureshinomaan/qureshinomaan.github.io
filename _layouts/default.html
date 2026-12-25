@@ -129,7 +129,7 @@
     <meta property="og:image:alt" content="{% if page.collection == 'papers' %}Teaser figure for {{ page.short | default: page.title | escape }}{% else %}Portrait of {{ site.title }}{% endif %}">
     <meta property="og:type" content="{% if page.url == '/' %}profile{% elsif page.collection %}article{% else %}website{% endif %}">
     {%- if page.collection == "papers" and page.video %}
-    <meta property="og:video" content="{{ page.video | absolute_url }}">
+    <meta property="og:video" content="{{ page.share_video | default: page.video | absolute_url }}">
     <meta property="og:video:type" content="video/mp4">
     {%- endif %}
     <!-- Twitter -->
@@ -274,7 +274,7 @@
         {%- endif %}{% endfor %}
       ],
       {%- endif %}
-      "image": "{{ page.image | absolute_url }}",
+      "image": "{% if page.card_image %}{{ page.share_image | absolute_url }}{% else %}{{ page.image | absolute_url }}{% endif %}",
       "identifier": [
         {%- if page.doi %}
         { "@type": "PropertyValue", "propertyID": "DOI", "value": {{ page.doi | jsonify }} }{% if page.arxiv %},{% endif %}
@@ -511,6 +511,11 @@
             });
           }, { rootMargin: "120px 0px", threshold: 0.15 });
           clips.forEach(function (v) { v.muted = true; io.observe(v); });
+          // A clip with a version for narrow screens: take the other one when a phone is turned.
+          clips.forEach(function (v) {
+            var s = v.querySelector("source[media]"), m = s && window.matchMedia(s.media);
+            if (m && m.addEventListener) m.addEventListener("change", function () { var on = !v.paused; v.load(); if (on) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } });
+          });
         } else if (calm) {
           clips.forEach(function (v) { v.controls = true; });
         }
