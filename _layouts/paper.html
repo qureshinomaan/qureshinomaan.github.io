@@ -10,6 +10,7 @@ layout: default
   {%- endif -%}
 {%- endfor -%}
 <article class="paper">
+  {% if page.visual == "splatsim" %}{% include splatsim-stage.html %}{% endif %}
   <header class="paper-head">
     <p class="breadcrumb"><a href="{{ '/' | relative_url }}">Nomaan Qureshi</a> <span aria-hidden="true">/</span> <a href="{{ '/research/' | relative_url }}">Research</a></p>
     <p class="pub-venue"><span class="badge">{{ page.venue_short | default: page.year }}</span>{% if page.note %}<span class="badge badge-accent">{{ page.note }}</span>{% endif %}</p>
@@ -35,7 +36,7 @@ layout: default
   {% if page.visual == "garden" %}
   {% include rtvs-garden.html %}
   {% elsif page.visual == "splatsim" %}
-  {% include splatsim-stage.html %}
+  {% include splatsim-about.html %}
   {% elsif page.demo %}
   <h2 id="visual">{{ page.demo_title | default: "Try it" }}</h2>
   <p>{{ page.demo_text }}</p>

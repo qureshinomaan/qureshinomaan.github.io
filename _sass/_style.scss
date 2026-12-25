@@ -693,6 +693,108 @@ details.more .news {
     background: transparent;
 }
 
+/* The highlight: five rooms with a robot in each. The film has a still camera, so one outline cuts all of it out and
+   the page shows through. The outlines come from splatsim_easy/dev/cubes.py. */
+
+.cubes {
+    max-width: 1400px;
+    margin: 44px 0 0 0;
+}
+.cubes-film {
+    display: block;
+    position: relative;
+    aspect-ratio: 1800 / 484;
+}
+.cubes-cut, .cubes-shade, .cubes-shade span, .cubes-cut img, .cubes-cut video {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.cubes-cut, .cubes-shade span {
+    -webkit-clip-path: polygon(21.44% 25.70%,13.06% 12.03%,0.35% 26.04%,2.14% 79.30%,10.26% 97.41%,22.66% 79.28%,22.40% 65.66%,31.04% 81.82%,39.64% 68.64%,39.72% 79.29%,49.98% 97.41%,60.24% 79.29%,60.32% 68.63%,68.92% 81.82%,77.56% 65.67%,77.30% 79.28%,89.69% 97.41%,97.82% 79.30%,99.61% 26.04%,86.90% 12.03%,78.52% 25.70%,78.75% 13.99%,67.64% 1.19%,58.43% 13.98%,58.37% 23.07%,49.98% 12.03%,41.59% 23.07%,41.53% 13.98%,32.32% 1.19%,21.21% 13.99%,21.44% 25.70%);
+    clip-path: polygon(21.44% 25.70%,13.06% 12.03%,0.35% 26.04%,2.14% 79.30%,10.26% 97.41%,22.66% 79.28%,22.40% 65.66%,31.04% 81.82%,39.64% 68.64%,39.72% 79.29%,49.98% 97.41%,60.24% 79.29%,60.32% 68.63%,68.92% 81.82%,77.56% 65.67%,77.30% 79.28%,89.69% 97.41%,97.82% 79.30%,99.61% 26.04%,86.90% 12.03%,78.52% 25.70%,78.75% 13.99%,67.64% 1.19%,58.43% 13.98%,58.37% 23.07%,49.98% 12.03%,41.59% 23.07%,41.53% 13.98%,32.32% 1.19%,21.21% 13.99%,21.44% 25.70%);
+}
+.cubes-shade {
+    transform: translateY(5%);
+    filter: blur(16px);
+    opacity: 0.5;
+}
+.cubes-shade span {
+    background: #000;
+}
+.cubes figcaption {
+    margin-top: 26px;
+    max-width: 38em;
+}
+.cubes figcaption h3 {
+    font-size: 1.74rem;
+    line-height: 1.15;
+    margin: 0 0 6px 0;
+}
+.cubes figcaption h3 a {
+    color: var(--heading);
+    text-decoration: none;
+}
+.cubes figcaption h3 a:hover {
+    color: var(--accent);
+}
+.cubes figcaption p {
+    margin-bottom: 14px;
+}
+.cubes figcaption .pub-venue {
+    margin-bottom: 2px;
+}
+.cubes figcaption .fine {
+    margin: 0;
+}
+.cubes.is-small {
+    margin: 18px 0 22px 0;
+}
+.cubes.is-small figcaption {
+    margin-top: 12px;
+}
+.cubes.is-small .cubes-shade {
+    opacity: 0.32;
+}
+/* as wide as the interactive visuals, with the words still in line with the column */
+@media (min-width: 940px) {
+    .cubes.is-small { margin: 26px -90px 26px -90px; }
+    .cubes.is-small figcaption { margin-left: 90px; }
+}
+@media (min-width: 1080px) {
+    .cubes.is-small { margin-left: -130px; margin-right: -130px; }
+    .cubes.is-small figcaption { margin-left: 130px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .cubes-cut { transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1); }
+    .cubes-film:hover .cubes-cut { transform: translateY(-5px); }
+}
+.cubes-film:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 8px;
+    border-radius: 6px;
+}
+@media (max-width: 640px) {
+    .cubes-film {
+        aspect-ratio: 900 / 1244;
+    }
+    .cubes-cut, .cubes-shade span {
+        -webkit-clip-path: polygon(51.22% 30.20%,75.81% 36.65%,98.41% 30.20%,99.69% 5.62%,74.50% 0.44%,51.24% 5.62%,51.22% 30.20%,74.05% 99.46%,95.21% 91.18%,96.33% 69.77%,72.91% 62.65%,51.17% 69.77%,51.15% 91.18%,74.05% 99.46%,27.20% 61.73%,49.99% 69.17%,72.77% 61.73%,73.36% 38.82%,49.99% 32.59%,26.61% 38.82%,27.20% 61.73%,25.93% 99.46%,48.83% 91.18%,48.80% 69.77%,27.06% 62.65%,3.64% 69.77%,4.76% 91.18%,25.93% 99.46%,1.56% 30.20%,24.16% 36.65%,48.75% 30.20%,48.73% 5.62%,25.47% 0.44%,0.28% 5.62%,1.56% 30.20%,25.93% 99.46%,27.20% 61.73%,74.05% 99.46%,51.22% 30.20%);
+        clip-path: polygon(51.22% 30.20%,75.81% 36.65%,98.41% 30.20%,99.69% 5.62%,74.50% 0.44%,51.24% 5.62%,51.22% 30.20%,74.05% 99.46%,95.21% 91.18%,96.33% 69.77%,72.91% 62.65%,51.17% 69.77%,51.15% 91.18%,74.05% 99.46%,27.20% 61.73%,49.99% 69.17%,72.77% 61.73%,73.36% 38.82%,49.99% 32.59%,26.61% 38.82%,27.20% 61.73%,25.93% 99.46%,48.83% 91.18%,48.80% 69.77%,27.06% 62.65%,3.64% 69.77%,4.76% 91.18%,25.93% 99.46%,1.56% 30.20%,24.16% 36.65%,48.75% 30.20%,48.73% 5.62%,25.47% 0.44%,0.28% 5.62%,1.56% 30.20%,25.93% 99.46%,27.20% 61.73%,74.05% 99.46%,51.22% 30.20%);
+    }
+    .cubes-shade {
+        transform: translateY(2.4%);
+        filter: blur(12px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cubes video {
+        display: none;
+    }
+}
+
 /* Contact */
 
 .contact-list {
@@ -1689,6 +1791,9 @@ body.is-home {
     .section {
         margin-top: 96px;
         max-width: 1180px;
+    }
+    #research {
+        max-width: none;
     }
     .section > h2 {
         font-size: unquote("clamp(1.74rem, 2.4vw, 2.1rem)");
