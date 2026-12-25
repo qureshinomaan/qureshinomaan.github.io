@@ -21,7 +21,12 @@
 <p class="sim-caption">The UR5, its lab, the apple and the banana are real scans from the paper. The other four robots are splats sampled from their public simulator models, and the plate and the block were made in simulation. The other four rooms are cut from <a href="https://superspl.at/view?id=cdcec084">a splat apartment</a> by <a href="https://sa3d.fr">Stephane Agullo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), cleaned up and relit. The robots are not to the same scale. The tasks were recorded in the MuJoCo physics engine, with simulated contact and friction. This is a new toolkit built on the paper's idea, and it produces no results from the paper.</p>
 <script type="module" src="{{ '/splatsim/stage.js' | relative_url }}"></script>
 <script>
-(function () { var v = document.querySelector(".lab-gate video"); if (v && matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.preload = "none"; v.pause(); } })();
+(function () {
+  var v = document.querySelector(".lab-gate video"); if (!v) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.preload = "none"; v.pause(); return; }
+  var narrow = matchMedia("(max-width: 760px)"), swap = function () { v.load(); var p = v.play(); if (p) p.catch(function () {}); };   // a phone was turned: take the other film
+  if (narrow.addEventListener) narrow.addEventListener("change", swap);
+})();
 </script>
 
 <h2 id="real2sim">From a raw scan to training data</h2>
