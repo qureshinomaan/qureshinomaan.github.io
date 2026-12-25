@@ -1,0 +1,4 @@
+The rooms aloha, franka, yam and so101 are cut from "SA3D_R&D_XP47" by Stephane Agullo (https://sa3d.fr),
+https://superspl.at/view?id=cdcec084, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Changes: cut into cubes, furniture removed, cleaned up, relit, floors and walls turned into pictures.
+The room ur5 is the lab scan released with SplatSim (ICRA 2025).
