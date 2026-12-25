@@ -2,13 +2,13 @@
 html, body { overflow-x: clip; }   /* the stage is 100vw wide, which counts the scrollbar */
 .lab { --lab: #071a20; --lab-line: #ffffff24; --lab-ink: #eef4ee; --lab-dim: #a9bfbd; --go: #fbc06b; width: 100vw; margin: 30px 0 0 calc(50% - 50vw); background: var(--lab); color: var(--lab-ink); font: 500 15px/1.4 var(--f-text); }
 .lab p { margin: 0; }
-.lab-stage { position: relative; isolation: isolate; overflow: hidden; width: 100%; aspect-ratio: 1600 / 528; min-height: 400px; max-height: 78vh; background: #9db3a8; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.lab-stage { position: relative; isolation: isolate; overflow: hidden; width: 100%; aspect-ratio: 1600 / 600; min-height: 400px; max-height: 78vh; background: radial-gradient(ellipse 93% 105% at 50% 46%, #17414a 0, #163e47 16.7%, #13373f 33%, #0f2d35 50%, #0b232c 66.7%, #081c24 83%, #06171f); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .lab-stage:active { cursor: grabbing; }
 .lab-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .lab-gate { position: absolute; inset: 0; transition: opacity .8s ease; }
 .lab-gate.gone { opacity: 0; pointer-events: none; }
-.lab-gate video, .lab-gate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.lab-gate div { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 40px 20px 22px; background: linear-gradient(#071a2000, #071a20b8); }
+.lab-gate video, .lab-gate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.lab-gate div { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 8px; text-align: center; padding: 24px 20px 16px; }
 .lab-gate span { font-weight: 600; text-shadow: 0 1px 4px #000c; max-width: 52ch; text-wrap: balance; }
 .lab button { font: 600 15px/1.2 var(--f-text); color: inherit; min-height: 40px; padding: 0 14px; border: 1px solid #ffffff40; border-radius: 4px; background: transparent; cursor: pointer; }
 .lab button:hover { background: #ffffff14; }
@@ -30,17 +30,19 @@ html, body { overflow-x: clip; }   /* the stage is 100vw wide, which counts the 
 .ss-joints output { text-align: right; font-variant-numeric: tabular-nums; }
 .ss-over { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .ss-over button { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
-.lab .ss-pin { min-height: 34px; padding: 0 12px; background: #071a20cc; border-color: #ffffff30; font-size: 14.5px; white-space: nowrap; }
-.lab .ss-pin:hover { background: #071a20; border-color: #fff; }
 .lab .ss-grab { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #fff; background: #fbc06b2e; box-shadow: 0 0 0 1px #0006, inset 0 0 0 1px #0004; cursor: grab; touch-action: none; }
 .lab .ss-grab:hover, .lab .ss-grab.on { background: #fbc06b66; }
+.ss-hint { position: absolute; inset: auto 0 12px; text-align: center; font-size: 14.5px; font-weight: 600; color: #cfe0db; text-shadow: 0 1px 4px #000c; pointer-events: none; }
 .ss-note { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); padding: 8px 16px; background: #071a20e0; border-radius: 4px; font-weight: 600; max-width: 90%; text-align: center; }
+@media (min-width: 761px) and (max-width: 1066px) { .lab-gate video, .lab-gate img { height: auto; aspect-ratio: 1600 / 600; bottom: auto; -webkit-mask: linear-gradient(#000 82%, #0000); mask: linear-gradient(#000 82%, #0000); } }
 @media (max-width: 760px) {
-  .lab-stage { aspect-ratio: auto; height: min(112vw, 62svh); min-height: 0; }
-  .lab-gate video, .lab-gate img { object-position: 50% 50%; }
-  .lab-bar { padding: 14px 14px 20px; } .lab .ss-pin { font-size: 13.5px; padding: 0 9px; } .ss-joints { grid-template-columns: 1fr; }
+  .lab-stage { aspect-ratio: auto; height: min(118vw, 72svh); min-height: 0; }
+  .lab-gate video, .lab-gate img { object-position: 50% 0; }
+  .lab-gate div { gap: 6px; padding: 0 14px 12px; } .lab button.lab-go { min-height: 48px; font-size: 17px; } .lab-gate span { font-size: 14px; } .lab-gate span i { display: none; }
+  .lab-bar { padding: 14px 14px 20px; } .ss-joints { grid-template-columns: 1fr; } .ss-hint { bottom: 8px; font-size: 14px; }
 }
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) { .lab-gate video { animation: ss-pan 24s ease-in-out infinite alternate; } @keyframes ss-pan { from { object-position: 0 50%; } to { object-position: 100% 50%; } } }
+.lab-gate span i { font-style: normal; }
+@media (prefers-reduced-motion: reduce) { .lab-gate video { display: none; } }
 
 /* the three steps from a scan to data */
 .ss-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 24px 0 8px; padding: 0; list-style: none; }

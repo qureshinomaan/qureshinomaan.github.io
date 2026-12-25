@@ -77,53 +77,80 @@ class Robot {
 const quat = (q) => new THREE.Quaternion(q[1], q[2], q[3], q[0]).normalize();
 function solve(A, b) { const n = b.length, M = A.map((r, i) => [...r, b[i]]); for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / (M[c][c] || 1e-12); for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; } } return M.map((r, i) => r[n] / (r[i] || 1e-12)); }
 
-/* ---------- soft shadows: a sheet of dark, flat splats just above the table ---------- */
+/* ---------- soft shadows: a sheet of dark, flat splats just above the table, or a picture where the table is one ---------- */
 class Shadow {
-  constructor(parent, x, y, cell) {
+  constructor(parent, x, y, cell, flat = false) {
     this.x = x[0]; this.y = y[0]; this.c = cell; this.nx = Math.round((x[1] - x[0]) / cell); this.ny = Math.round((y[1] - y[0]) / cell); const n = this.nx * this.ny, q = new THREE.Quaternion(), s = V(cell * 0.72, cell * 0.72, 0.0006), ink = new THREE.Color(0.10, 0.075, 0.05);
-    this.mesh = new Spark.SplatMesh({ constructSplats: (p) => { for (let i = 0; i < n; i++) p.pushSplat(V(this.x + (i % this.nx + 0.5) * cell, this.y + (Math.floor(i / this.nx) + 0.5) * cell, 0.0035), s, q, 0.01, ink); } });
-    this.a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { this.a[i * 4] = 25; this.a[i * 4 + 1] = 19; this.a[i * 4 + 2] = 13; } parent.add(this.mesh);
+    this.a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { this.a[i * 4] = 25; this.a[i * 4 + 1] = 19; this.a[i * 4 + 2] = 13; }
+    if (flat) { const t = this.map = new THREE.DataTexture(this.a, this.nx, this.ny); t.magFilter = t.minFilter = THREE.LinearFilter; this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(this.nx * cell, this.ny * cell), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); this.mesh.position.set(this.x + this.nx * cell / 2, this.y + this.ny * cell / 2, 0.002); this.mesh.renderOrder = -1; }
+    else this.mesh = new Spark.SplatMesh({ constructSplats: (p) => { for (let i = 0; i < n; i++) p.pushSplat(V(this.x + (i % this.nx + 0.5) * cell, this.y + (Math.floor(i / this.nx) + 0.5) * cell, 0.0035), s, q, 0.01, ink); } });
+    parent.add(this.mesh);
     this.bands = [[0, 0.035, 1, 0.52], [0.035, 0.13, 1, 0.34], [0.13, 0.36, 3, 0.24], [0.36, 1, 5, 0.14]].map((b) => ({ lo: b[0], hi: b[1], r: Math.max(1, Math.round(b[2] * 0.02 / cell)), k: b[3], g: new Float32Array(n), t: new Float32Array(n) }));
-    this.ready = this.mesh.initialized.then(() => { this.rgba = new Spark.RgbaArray({ array: this.a }); this.mesh.splatRgba = this.rgba; this.mesh.updateGenerator(); });
+    this.ready = flat ? null : this.mesh.initialized.then(() => { this.rgba = new Spark.RgbaArray({ array: this.a }); this.mesh.splatRgba = this.rgba; this.mesh.updateGenerator(); });
   }
   clear() { for (const b of this.bands) b.g.fill(0); }
   dot(x, y, z) { if (z < 0) return; for (const b of this.bands) if (z >= b.lo && z < b.hi) { const i = Math.floor((x - 0.1 * z - this.x) / this.c), j = Math.floor((y - 0.1 * z - this.y) / this.c); if (i >= 0 && j >= 0 && i < this.nx && j < this.ny) b.g[j * this.nx + i] = 1; return; } }
   draw() {
-    if (!this.rgba) return; const { nx, ny } = this;
+    if (!this.rgba && !this.map) return; const { nx, ny } = this;
     for (const b of this.bands) for (let pass = 0; pass < 2; pass++) { blur(b.g, b.t, nx, ny, b.r, 1, nx); blur(b.t, b.g, ny, nx, b.r, nx, 1); }
     for (let i = 0; i < nx * ny; i++) { let l = 1; for (const b of this.bands) l *= 1 - b.k * Math.min(1, b.g[i] * 1.5); this.a[i * 4 + 3] = 255 * (1 - l); }
-    this.rgba.needsUpdate = true; this.mesh.needsUpdate = true;
+    if (this.map) this.map.needsUpdate = true; else { this.rgba.needsUpdate = true; this.mesh.needsUpdate = true; }
   }
 }
 function blur(a, o, n, m, r, step, row) { const w = 1 / (2 * r + 1); for (let j = 0; j < m; j++) { let s = 0; const at = j * row; for (let i = -r; i <= r; i++) s += i >= 0 && i < n ? a[at + i * step] : 0; for (let i = 0; i < n; i++) { o[at + i * step] = s * w; s += (i + r + 1 < n ? a[at + (i + r + 1) * step] : 0) - (i - r >= 0 ? a[at + (i - r) * step] : 0); } } }
 
 /* ---------- things on the table ---------- */
-async function thing(parent, name, scale) { const m = await splats(name + ".spz"); m.scale.setScalar(scale); parent.add(m); const pts = []; const every = Math.max(1, Math.floor(m.numSplats / 160)); m.forEachSplat((i, c) => { if (i % every === 0) pts.push(c.clone().multiplyScalar(scale)); }); return { name, mesh: m, pts }; }
+async function thing(parent, name, scale, lite = false) { const m = await splats(name + (lite && /plate|block/.test(name) ? ".lite" : "") + ".spz"); m.scale.setScalar(scale); parent.add(m); const pts = []; const every = Math.max(1, Math.floor(m.numSplats / 160)); m.forEachSplat((i, c) => { if (i % every === 0) pts.push(c.clone().multiplyScalar(scale)); }); return { name, mesh: m, pts }; }
 function put(o, a, i) { o.mesh.position.set(a[i], a[i + 1], a[i + 2]); o.mesh.quaternion.set(a[i + 4], a[i + 5], a[i + 6], a[i + 3]).normalize(); }
 
-/* ---------- all five together ---------- */
-const all = { group: null, cast: [], pan: 0, u: 0 };
-/** The table top: a picture on a flat board, so that things on it never sink in. Picture right is +y, picture down is +x. */
-async function board(file, [x0, x1], [y0, y1], z = 0) { const t = await new THREE.TextureLoader().loadAsync(new URL(file, DATA).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0, x1 - x0), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.rotation.z = Math.PI / 2; m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); return m; }
+/* ---------- all five, each in its own cube ---------- */
+const EYE = 12.4, HIGH = 0.42, MID = 0.354, all = { group: null, cast: [], u: 0, wide: true, pitch: 1.33, k: 0, wait: 0, sway: 0, own: 0, a: 0, e: HIGH, glide: null, hot: null };
+const ease = (x) => x * x * x * (x * (6 * x - 15) + 10), picturePart = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+/** A flat board with a picture, so that things on it never sink in. Picture right is +y, picture down is +x. */
+async function board(file, [x0, x1], [y0, y1], z = 0) { const t = picturePart(await new THREE.TextureLoader().loadAsync(new URL(file, DATA).href)), m = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0, x1 - x0), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.rotation.z = Math.PI / 2; m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); return m; }
+/** Walls, floor, table and name of a cube. Per face: four corners, their places on the cube's one picture, and a colour. */
+async function shell(c) {
+  const t = picturePart(await new THREE.TextureLoader().loadAsync(new URL(`cubes/${c.name}.webp`, DATA).href)), n = c.faces.length / 21, pos = [], uv = [], rgb = [], idx = [], ink = new THREE.Color(); t.flipY = false;
+  for (let i = 0; i < n; i++) { const f = c.faces.slice(i * 21, i * 21 + 21); pos.push(...f.slice(0, 12).map((v) => v / 1e4)); uv.push(...f.slice(12, 20).map((v) => v / 1e4)); ink.setHex(f[20]); for (let j = 0; j < 4; j++) rgb.push(ink.r, ink.g, ink.b); idx.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3); }
+  const g = new THREE.BufferGeometry(); for (const [k, a, w] of [["position", pos, 3], ["uv", uv, 2], ["color", rgb, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, w)); g.setIndex(idx); const m = new THREE.MeshBasicMaterial({ map: t, vertexColors: true, toneMapped: false });
+  m.onBeforeCompile = (x) => { x.vertexShader = x.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n  gl_Position.z += 0.0011 * gl_Position.w;"); };   // a hair further away, or it would cut into flat splats that lie on it
+  return new THREE.Mesh(g, m);
+}
 async function loadAll() {
-  const L = await json("lineup.json"), g = all.group = new THREE.Group(), [x0, x1] = L.table.x, [y0, y1] = L.table.y; world.add(g);
-  const top = await board("table.jpg", L.table.x, L.table.y), tex = top.material.map, w = y1 - y0; g.add(top);
-  const ft = tex.clone(); ft.repeat.set(1, 0.035); ft.offset.set(0, 0.1); ft.needsUpdate = true; const edge = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.045), new THREE.MeshBasicMaterial({ map: ft, color: 0xb4aba0, toneMapped: false })); edge.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 1, 0), V(0, 0, 1), V(1, 0, 0))); edge.position.set(x1, (y0 + y1) / 2, -0.0225); g.add(edge);
-  all.shadow = new Shadow(g, L.table.x, L.table.y, small ? 0.034 : 0.026);
-  await Promise.all(L.cast.map(async (c, n) => {
-    const spec = await json(c.name + ".json"), at = new THREE.Group(); at.position.set(c.x, c.y, 0); g.add(at);
-    const mesh = await splats(c.name + ".lite.spz"), bot = new Robot(spec, mesh, spec.lite); at.add(mesh);
-    const objects = await Promise.all(c.objects.map((o) => thing(at, o, c.scale)));
-    all.cast[n] = { ...c, bot, objects, at, Q: unpack(c.joints), O: unpack(c.poses), q: bot.q, o: new Float64Array(c.objects.length * 7), mid: (c.name === "yam" || c.name === "aloha" ? 0 : 0) };
+  const [C, L] = await Promise.all([json("cubes.json"), json("lineup.json")]), g = all.group = new THREE.Group(); world.add(g);
+  await Promise.all(C.cubes.map(async (c, n) => {
+    const m = L.cast.find((x) => x.name === c.name), cube = new THREE.Group(), seat = new THREE.Group(), [x0, x1, y0, y1] = c.table;
+    cube.rotation.z = Math.PI / 4; seat.position.set(...c.at); seat.rotation.z = c.turn * DEG; seat.scale.setScalar(c.scale); cube.add(seat); g.add(cube);
+    const [walls, stuff, spec, mesh, ...objects] = await Promise.all([shell(c), c.stuff ? splats(`cubes/${c.name}.spz`) : null, json(c.name + ".json"), splats(c.name + ".lite.spz"), ...m.objects.map((o) => thing(seat, o, m.scale, true))]);
+    cube.add(walls); if (stuff) cube.add(stuff); const bot = new Robot(spec, mesh, spec.lite); seat.add(mesh);
+    all.cast[n] = { ...m, cube, walls, bot, objects, up: 0, shadow: new Shadow(seat, [x0, x1], [y0, y1], 0.016 / c.scale, true), Q: unpack(m.joints), O: unpack(m.poses), q: bot.q, o: new Float64Array(m.objects.length * 7) };
   }));
-  all.longest = Math.max(...all.cast.map((c) => c.Q.frames)); all.shadow.mesh.visible = true; stepAll(0);
+  all.longest = Math.max(...all.cast.map((c) => c.Q.frames)); lineUp(); stepAll(0);
+}
+/** Wide screens show a zigzag row. Narrow ones show one cube at a time, in a row that goes round for ever. */
+function lineUp() {
+  const P = all.pitch, y = orbit.at.y - MID;
+  all.cast.forEach((c, i) => { const at = (i - 2) * P; c.cube.position.set(all.wide && i % 2 ? -0.62 : 0, all.wide ? at : at + 5 * P * Math.round((y - at) / (5 * P)), c.up); c.cube.visible = all.wide || Math.abs(c.cube.position.y - y) < P * 1.35; });
 }
 function stepAll(dt) {
   if (!calm) all.u = (all.u + dt / (all.longest / 12 * 1.02)) % 2; else if (!all.u) all.u = 0.42;
-  const v = all.u <= 1 ? all.u : 2 - all.u; all.shadow.clear();
-  for (const c of all.cast) { const f = v * (all.longest + 10) - 5 + (c.Q.frames - all.longest) / 2; c.Q.at(f, c.q); c.bot.fk(); c.O.at(f, c.o); c.objects.forEach((o, i) => put(o, c.o, i * 7)); shade(all.shadow, c.bot, c.objects, c.x, c.y); }
-  all.shadow.draw();
+  const v = all.u <= 1 ? all.u : 2 - all.u;
+  for (const c of all.cast) { if (!c.cube.visible) continue; const f = v * (all.longest + 10) - 5 + (c.Q.frames - all.longest) / 2; c.Q.at(f, c.q); c.bot.fk(); c.O.at(f, c.o); c.objects.forEach((o, i) => put(o, c.o, i * 7)); c.shadow.clear(); shade(c.shadow, c.bot, c.objects, 0, 0); c.shadow.draw(); }
 }
+/** Bring cube k (counted from the middle one) to the front on a narrow screen. */
+function glideTo(k, seconds, soft = true) { all.k = k; all.glide = { from: goal.at.y, to: MID + k * all.pitch, t: 0, seconds, soft }; }
+function moveAll(dt) {
+  const s = all.glide; for (const c of all.cast) c.up += ((c === all.hot ? 0.05 : 0) - c.up) * 0.16;
+  if (s) { s.t = Math.min(1, s.t + dt / s.seconds); goal.at.y = orbit.at.y = s.from + (s.to - s.from) * (s.soft ? ease(s.t) : 1 - (1 - s.t) ** 3); if (s.t >= 1) all.glide = null; }
+  if (!drag && !calm) {
+    all.sway += dt; if (all.wait > 0) all.wait -= dt; else all.own = Math.max(0, all.own - dt / 3);
+    const w = ease(all.own); goal.a = all.a * w + 0.05 * Math.sin(all.sway * Math.PI / 8) * (1 - w); goal.e = all.e * w + HIGH * (1 - w);
+    if (!all.wide && !s && all.wait <= 0) { glideTo(all.k + 1, 1.5); all.wait = 5; }
+  }
+  lineUp();
+}
+const ray = new THREE.Raycaster();
+function cubeAt(e) { const r = ui.stage.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); const hit = ray.intersectObjects(all.cast.filter((c) => c.cube.visible).map((c) => c.walls))[0]; return hit ? all.cast.find((c) => c.walls === hit.object) : null; }
 const tmp = V();
 function shade(sh, bot, objects, x, y) { for (const d of bot.dots) { tmp.copy(d.p).applyQuaternion(bot.Q[d.b]).add(bot.P[d.b]); sh.dot(tmp.x + x, tmp.y + y, tmp.z); } for (const o of objects) for (const p of o.pts) { tmp.copy(p).applyQuaternion(o.mesh.quaternion).add(o.mesh.position); sh.dot(tmp.x + x, tmp.y + y, tmp.z); } }
 
@@ -141,9 +168,9 @@ async function loadStation(name) {
 async function open(name) {
   busy(true, name === "all" ? "" : "Loading " + LABEL[name] + "\u2026");
   try {
-    if (name === "all") { S.mode = "all"; S.demo = null; all.group.visible = true; if (station.group) station.group.visible = false; scene.background = backdrop(); S.cam = "orbit"; frameAll(); }
+    if (name === "all") { all.k = Math.max(0, all.cast.findIndex((c) => c.name === S.mode)) - 2; S.mode = "all"; S.demo = null; all.group.visible = true; if (station.group) station.group.visible = false; fit(); scene.background = backdrop(); S.cam = "orbit"; frameAll(); }
     else {
-      const { spec, key } = await loadStation(name), n = spec.turned; S.mode = name; S.demo = null; S.bot = station.bots[name]; all.group.visible = false; station.group.visible = true; scene.background = new THREE.Color().setRGB(0.77, 0.755, 0.725, THREE.SRGBColorSpace);
+      const { spec, key } = await loadStation(name), n = spec.turned; S.mode = name; S.demo = null; S.bot = station.bots[name]; all.group.visible = false; station.group.visible = true; fit(); scene.background = new THREE.Color().setRGB(0.77, 0.755, 0.725, THREE.SRGBColorSpace);
       for (const [k, r] of Object.entries(station.rooms)) { r.visible = k === key; if (k === key) { r.rotation.z = n == null ? 0 : Math.PI; r.position.x = n == null ? 0 : n; } }
       for (const [k, b] of Object.entries(station.bots)) b.mesh.visible = k === name;
       for (const o of Object.values(station.things)) { o.mesh.scale.setScalar(spec.object_scale); o.pts = o.raw.map((p) => p.clone().multiplyScalar(spec.object_scale)); }
@@ -164,7 +191,13 @@ function stepDemo(dt) {
 
 /* ---------- cameras ---------- */
 const orbit = { a: 0, e: 0.3, r: 3, at: V(), fov: 40 }, goal = { a: 0, e: 0.3, r: 3, at: V(), fov: 40 };
-function frameAll() { const asp = camera.aspect, wide = asp > 1.9; all.span = clamp(asp / 2.6, 0.42, 1); Object.assign(goal, { a: 0.0, e: wide ? 0.29 : 0.34, fov: 0 }); goal.at.set(0.22, wide ? -0.115 : 0, wide ? 0.26 : 0.30); goal.r = wide ? 4.15 : 2.9; goal.fov = 2 * Math.atan(Math.tan(34.2 * DEG) * Math.max(1, wide ? 1 : 0.62) / Math.max(asp, 0.75) * (wide ? 1 : 0.62)) / DEG; Object.assign(orbit, { a: goal.a, e: goal.e, r: goal.r, fov: goal.fov }); orbit.at.copy(goal.at); }
+function frameAll(film = false) {
+  // film: start where the film's camera stands, then move to the middle of the picture
+  const asp = camera.aspect, wide = all.wide = asp > 1.45, set = (o, z, half) => { o.at.set(wide ? 0.05 : 0, wide ? MID : MID + all.k * all.pitch, z); o.fov = 2 * Math.atan(half / EYE) / DEG; Object.assign(o, { a: 0, e: HIGH, r: EYE }); };
+  all.pitch = wide ? 1.33 : 1.52; all.glide = null; all.own = 0; all.wait = 4; if (wide) all.k = 0;
+  set(goal, wide ? 0.39 : 0.28, wide ? Math.max(3.68 / asp, 1.04) : Math.max(0.84 / asp, 0.89)); if (film) set(orbit, wide ? 0.11 : 0.10, wide ? 3.673 / asp : 0.9215 / asp); else { Object.assign(orbit, { a: goal.a, e: goal.e, r: goal.r, fov: goal.fov }); orbit.at.copy(goal.at); } lineUp();
+  ui.hint.textContent = wide ? (matchMedia("(pointer: coarse)").matches ? "Tap" : "Click") + " a cube to drive its robot" : "Swipe for the next robot, tap to drive it";
+}
 function frameStation() {
   // look from where the robot's own camera looks, and move until the robot and its workspace fill the picture
   const spec = S.bot.spec, c = spec.cameras[spec.default_camera], q = quat(c.quat), eye = V(...c.pos), dir = V(0, 0, 1).applyQuaternion(q), w = spec.workspace, pts = [];
@@ -182,15 +215,21 @@ function aim(name, fit = true) {
   } else {
     const c = S.bot.spec.cameras[name], b = c.body; camera.position.set(...c.pos).applyQuaternion(S.bot.Q[b]).add(S.bot.P[b]).applyQuaternion(Z2Y); camera.quaternion.copy(Z2Y).multiply(S.bot.Q[b]).multiply(quat(c.quat)).multiply(FLIP); camera.fov = fit ? contain(c.fov) : c.fov;
   }
+  camera.near = S.mode === "all" ? 3 : 0.02;
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
 }
-function backdrop() { const c = el("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#668078"; g.fillRect(0, 0, 512, 256); const r = g.createRadialGradient(256, 128, 10, 256, 128, 300); r.addColorStop(0, "#cdd8cd"); r.addColorStop(0.55, "rgba(176,195,184,.75)"); r.addColorStop(1, "rgba(102,128,120,0)"); g.fillStyle = r; g.fillRect(0, 0, 512, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function backdrop() {
+  const W = 192, H = 96, c = el("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), im = g.createImageData(W, H), a = camera.aspect, k = 0.62 * Math.max(1, 1 / a);
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) { const w = Math.exp(-((((x + 0.5) / W - 0.5) / k) ** 2) - (((y + 0.5) / H - 0.46) / 0.7) ** 2), d = Math.random() - 0.5; im.data[i] = 4 + 19 * w + d; im.data[i + 1] = 18 + 47 * w + d; im.data[i + 2] = 26 + 48 * w + d; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); return picturePart(new THREE.CanvasTexture(c));
+}
 
 /* ---------- the loop ---------- */
 function paint() { if (S.cam === "orbit") { for (const k of ["a", "e", "r", "fov"]) orbit[k] += (goal[k] - orbit[k]) * 0.18; orbit.at.lerp(goal.at, 0.18); } aim(S.job ? S.job.camera : S.cam, !S.job || S.job.fit); renderer.render(scene, camera); }
 function tick(now) {
   raf = 0; if (!S.ready || (!visible && !S.job)) return; const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
-  if (S.mode === "all") { stepAll(dt); if (!drag && !calm && all.span < 0.97) { all.pan += dt / 26; const y = Math.sin(all.pan * 2 * Math.PI) * 2.0 * (1 - all.span); goal.at.y = y; } else if (!drag && !calm) { all.pan += dt / 24; goal.a = 0.055 * Math.sin(all.pan * 2 * Math.PI); } }
+  if (S.job) { /* everything holds still for a picture, so that the splats can settle into order */ }
+  else if (S.mode === "all") { moveAll(dt); stepAll(dt); }
   else if (S.demo) stepDemo(dt);
   paint(); ui.pin(); if (S.job && --S.job.n <= 0 && !spark.sorting) { const j = S.job; S.job = null; j.done(shot(j)); } wake();
 }
@@ -202,8 +241,8 @@ function picture(name, width = 640) { return new Promise((done) => { S.job = { c
 const ui = { pins: {} }; let drag = null;
 function busy(on, text) { S.busy = on; if (ui.note) { ui.note.textContent = on ? text : ""; ui.note.hidden = !on || !text; } if (ui.bar) ui.bar.inert = on; }
 function build() {
-  const stage = ui.stage = root.querySelector(".lab-stage"), gate = ui.gate = root.querySelector(".lab-gate"), go = ui.go = gate.querySelector("button"); const canvas = ui.gl = el("canvas", "ss-gl"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Robots made of Gaussian splats on a real table"); stage.prepend(canvas);
-  ui.note = el("p", "ss-note"); ui.note.hidden = true; ui.note.setAttribute("role", "status"); ui.over = el("div", "ss-over"); stage.append(ui.over, ui.note);
+  const stage = ui.stage = root.querySelector(".lab-stage"), gate = ui.gate = root.querySelector(".lab-gate"), go = ui.go = gate.querySelector("button"); const canvas = ui.gl = el("canvas", "ss-gl"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Robots made of Gaussian splats at work"); stage.prepend(canvas);
+  ui.note = el("p", "ss-note"); ui.note.hidden = true; ui.note.setAttribute("role", "status"); ui.over = el("div", "ss-over"); ui.hint = el("p", "ss-hint"); ui.hint.hidden = true; stage.append(ui.over, ui.hint, ui.note);
   const btn = (t, f, cls) => { const b = el("button", cls, t); b.type = "button"; b.addEventListener("click", f); return b; }, guard = (p) => p.catch((e) => { ui.note.hidden = false; ui.note.textContent = e.message; });
   const seg = (label, items, pick) => { const g = el("div", "lab-seg"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label); g.fill = (list, now) => { g.textContent = ""; for (const [t, v] of list) { const b = btn(t, () => pick(v)); b.setAttribute("aria-pressed", v === now); g.append(b); } g.hidden = !list.length; }; g.fill(items, null); return g; };
   ui.bar = root.querySelector(".lab-bar"); ui.who = seg("Robot", [["All five", "all"], ...NAMES.map((n) => [LABEL[n], n])], (v) => guard(api.load(v))); ui.cams = seg("Camera", [], (v) => { S.cam = v; ui.sync(); wake(); });
@@ -217,17 +256,28 @@ function build() {
     ui.more.hidden = !one; ui.links.setAttribute("aria-pressed", S.links); ui.jb.setAttribute("aria-pressed", !ui.joints.hidden); if (!one) ui.joints.hidden = true; ui.cmd.hidden = !one; if (one) { ui.code.textContent = api.command(); if (!ui.joints.hidden) sliders(); } pins();
   };
   go.addEventListener("click", () => { start().catch(() => {}); });
-  /* look around: drag to turn, wheel with the pointer pressed or pinch to come closer */
-  stage.addEventListener("pointerdown", (e) => { if (!scene || e.target.closest("button")) return; drag = { x: e.clientX, y: e.clientY, a: goal.a, e: goal.e, t: goal.at.y, id: e.pointerId, moved: 0 }; stage.setPointerCapture(e.pointerId); });
-  stage.addEventListener("pointermove", (e) => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy)); if (S.cam !== "orbit" && drag.moved > 6) { S.cam = "orbit"; ui.sync(); } if (S.mode === "all") { goal.at.y = clamp(drag.t + dx * 0.0042, -2.0, 2.0); if (e.pointerType !== "touch") goal.e = clamp(drag.e + dy * 0.004, 0.08, 1.2); } else { goal.a = drag.a - dx * 0.006; if (e.pointerType !== "touch") goal.e = clamp(drag.e + dy * 0.005, 0.03, 1.45); } wake(); });
-  for (const n of ["pointerup", "pointercancel"]) stage.addEventListener(n, () => { if (drag && S.mode === "all") all.pan = Math.asin(clamp(goal.at.y / (2.0 * (1 - all.span) || 1), -1, 1)) / (2 * Math.PI); drag = null; });
-  stage.addEventListener("wheel", (e) => { if (!scene || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); goal.r = clamp(goal.r * Math.exp(e.deltaY * 0.004), 0.5, 7); wake(); }, { passive: false });
+  /* look around: drag to turn, swipe from cube to cube on a narrow screen, tap a cube to open its robot, wheel with the pointer pressed or pinch to come closer */
+  stage.addEventListener("pointerdown", (e) => { if (!S.ready || e.target.closest("button")) return; drag = { x: e.clientX, y: e.clientY, a: goal.a, e: goal.e, t: orbit.at.y, k: all.k, now: performance.now(), id: e.pointerId, moved: 0 }; if (S.mode === "all") all.glide = null; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag) { if (S.ready && S.mode === "all" && e.pointerType === "mouse") { all.hot = e.target.closest("button") ? null : cubeAt(e); stage.style.cursor = all.hot ? "pointer" : ""; wake(); } return; } if (e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy)); if (S.cam !== "orbit" && drag.moved > 6) { S.cam = "orbit"; ui.sync(); }
+    if (S.mode !== "all") { goal.a = drag.a - dx * 0.006; if (e.pointerType !== "touch") goal.e = clamp(drag.e + dy * 0.005, 0.03, 1.45); }
+    else if (all.wide) { goal.a = all.a = clamp(drag.a - dx * 0.0022, -0.5, 0.5); if (e.pointerType !== "touch") goal.e = all.e = clamp(drag.e + dy * 0.003, 0.14, 1.0); else all.e = goal.e; }
+    else goal.at.y = orbit.at.y = drag.t - dx * 2 * EYE * Math.tan(orbit.fov * DEG / 2) / stage.clientHeight; wake();
+  });
+  stage.addEventListener("pointerleave", () => { all.hot = null; });
+  for (const n of ["pointerup", "pointercancel"]) stage.addEventListener(n, (e) => {
+    const d = drag; drag = null; if (!d || S.mode !== "all") return; const tap = n === "pointerup" && d.moved < 8, c = tap ? cubeAt(e) : null, dx = e.clientX - d.x;
+    if (all.wide) { if (!tap) { all.own = 1; all.wait = 5; } if (c) guard(api.load(c.name)); return; }
+    const went = (orbit.at.y - d.t) / all.pitch, go = Math.abs(went) > 0.17 || (Math.abs(dx) > 24 && performance.now() - d.now < 350) ? -Math.sign(dx) * Math.max(1, Math.round(Math.abs(went))) : 0; all.wait = 9;
+    if (c && Math.abs(c.cube.position.y - orbit.at.y + MID) < 0.3) guard(api.load(c.name)); else glideTo(c ? Math.round(c.cube.position.y / all.pitch) : d.k + go, c ? 0.8 : 0.45, !!c);
+  });
+  stage.addEventListener("wheel", (e) => { if (!S.ready || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); if (S.mode === "all") goal.fov = clamp(goal.fov * Math.exp(e.deltaY * 0.004), 5, 24); else goal.r = clamp(goal.r * Math.exp(e.deltaY * 0.004), 0.5, 7); wake(); }, { passive: false });
 }
-/** Names under the robots, and a handle on each gripper. */
+/** A handle on each gripper. */
 function pins() {
-  ui.over.textContent = ""; ui.pins = {};
-  if (S.mode === "all") for (const c of all.cast) { const b = el("button", "ss-pin", LABEL[c.name]); b.type = "button"; b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); /* the same buttons stand still below the scene */ b.addEventListener("click", () => api.load(c.name).catch(() => {})); ui.over.append(b); ui.pins[c.name] = { b, p: () => V(0.80, c.y, -0.10) }; }
-  else S.bot.spec.arms.forEach((a, k) => {
+  ui.over.textContent = ""; ui.pins = {}; ui.hint.hidden = S.mode !== "all"; if (S.mode !== "all") { all.hot = null; ui.stage.style.cursor = ""; }
+  if (S.mode !== "all") S.bot.spec.arms.forEach((a, k) => {
     const b = el("button", "ss-grab"); b.type = "button"; b.setAttribute("aria-label", "Drag the " + (S.bot.spec.arms.length > 1 ? a.name + " " : "") + "gripper. Arrow keys move it, space opens and closes it."); let h = null;
     const move = (p) => { S.demo = null; S.bot.reach(p, h?.q, k, 24); shadeStation(); ui.code.textContent = api.command(); wake(); };
     b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); const t = S.bot.tip(k); if (S.demo) stopDemo(); h = { q: t.q, p: t.p.clone(), x: e.clientX, y: e.clientY, moved: 0 }; b.setPointerCapture(e.pointerId); b.classList.add("on"); });
@@ -242,15 +292,15 @@ function sliders() {
   ui.joints.textContent = ""; const spec = S.bot.spec, row = (label, min, max, step, val, f) => { const l = el("label"), i = el("input"), o = el("output", null, String(val)); i.type = "range"; Object.assign(i, { min, max, step, value: val }); i.addEventListener("input", () => { S.demo = null; o.textContent = i.value; f(+i.value); S.bot.fk(); shadeStation(); ui.code.textContent = api.command(); wake(); }); l.append(el("span", null, label), i, o); ui.joints.append(l); };
   spec.arms.forEach((a, k) => { for (const j of a.joints) { const J = spec.joints[j]; row(J.name.replaceAll("_", " ").replace("/", " "), Math.round(J.range[0] / DEG), Math.round(J.range[1] / DEG), 1, Math.round(S.bot.q[j] / DEG), (v) => { S.bot.q[j] = v * DEG; }); } row((spec.arms.length > 1 ? a.name + " " : "") + "gripper", 0, 1, 0.01, +S.bot.grip[k].toFixed(2), (v) => S.bot.setGrip(v, k)); });
 }
-function fit() { const r = ui.stage.getBoundingClientRect(); if (!renderer || !r.width) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.6 : 1.5)); renderer.setSize(r.width, r.height, false); const was = camera.aspect; camera.aspect = r.width / r.height; if (Math.abs(was - camera.aspect) > 0.02) { if (S.mode === "all" && all.cast.length) frameAll(); else if (S.bot) frameStation(); } wake(); }
+function fit() { const r = ui.stage.getBoundingClientRect(); if (!renderer || !r.width) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, !small ? 1.5 : S.mode === "all" ? 2 : 1.6)); renderer.setSize(r.width, r.height, false); const was = camera.aspect; camera.aspect = r.width / r.height; if (Math.abs(was - camera.aspect) > 0.02) { if (S.mode === "all" && all.cast.length) { frameAll(); scene.background = backdrop(); } else if (S.bot) frameStation(); } wake(); }
 
 function start() {
   return starting ||= (async () => {
     ui.go.disabled = true; ui.go.textContent = "Loading\u2026";
     try {
-      Spark = await import("@sparkjsdev/spark"); renderer = new THREE.WebGLRenderer({ canvas: ui.gl, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: false }); renderer.toneMapping = THREE.NoToneMapping; 
-      scene = new THREE.Scene(); scene.background = backdrop(); world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world); camera = new THREE.PerspectiveCamera(40, 2, 0.02, 40); spark = new Spark.SparkRenderer({ renderer, maxStdDev: small ? 2.2 : Math.sqrt(8) }); scene.add(spark); fit();
-      await loadAll(); await all.shadow.ready; frameAll(); new ResizeObserver(fit).observe(ui.stage); new IntersectionObserver((en) => { visible = en.some((x) => x.isIntersecting); wake(); }).observe(root); ui.bar.hidden = false; S.ready = true; ui.sync(); wake(); setTimeout(() => { ui.gate.classList.add("gone"); setTimeout(() => ui.gate.remove(), 900); }, 350);
+      Spark = await import("@sparkjsdev/spark"); renderer = new THREE.WebGLRenderer({ canvas: ui.gl, antialias: !small, powerPreference: "high-performance", preserveDrawingBuffer: false }); renderer.toneMapping = THREE.NoToneMapping; 
+      scene = new THREE.Scene(); world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world); camera = new THREE.PerspectiveCamera(40, 2, 0.02, 40); spark = new Spark.SparkRenderer({ renderer, maxStdDev: small ? 2.2 : Math.sqrt(8), accumExtSplats: true /* full precision, or thin layers such as the plate come out in stripes */ }); scene.add(spark); fit();
+      await loadAll(); scene.background = backdrop(); frameAll(true); new ResizeObserver(fit).observe(ui.stage); new IntersectionObserver((en) => { visible = en.some((x) => x.isIntersecting); wake(); }).observe(root); ui.bar.hidden = false; S.ready = true; ui.sync(); wake(); setTimeout(() => { ui.gate.classList.add("gone"); setTimeout(() => ui.gate.remove(), 900); }, 350);
     } catch (e) { console.error(e); starting = null; ui.go.disabled = false; ui.go.textContent = "Try again"; const n = ui.gate.querySelector("span"); if (n) n.textContent = /WebGL/i.test(String(e)) ? "The live version needs WebGL 2, which this browser did not provide. The film shows the same scene." : "Could not load the live version: " + e.message; throw e; }
   })();
 }
@@ -318,4 +368,4 @@ window.splatsim = api;
   if (ctx?.registerTool) for (const [n, description, inputSchema, run, ro] of T) try { Promise.resolve(ctx.registerTool({ name: n, description, inputSchema, annotations: { readOnlyHint: !!ro }, execute: async (a) => { const r = await run(a || {}); return typeof r === "string" ? r : JSON.stringify(r); } })).catch(() => {}); } catch { /* window.splatsim still works */ }
 }
 if (root) build();
-export { api, S, all, station, paint };
+export { api, S, all, station, paint, camera, world };

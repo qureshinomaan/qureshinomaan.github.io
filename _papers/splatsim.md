@@ -1,6 +1,6 @@
 ---
 layout: paper
-last_modified_at: "2026-12-24"
+last_modified_at: "2026-12-25"
 share_image: "/images/splatsim-share.jpg"
 title: "SplatSim: Zero-Shot Sim2Real Transfer of RGB Manipulation Policies Using Gaussian Splatting"
 short: "SplatSim"
@@ -52,7 +52,7 @@ abstract: "Sim2Real transfer, particularly for manipulation policies relying on 
 demo: splatsim
 visual: splatsim
 demo_title: "Five robots, made of splats"
-demo_text: "ALOHA 2, a Franka Panda, two YAM arms, a UR5 and an SO-101 as 3D Gaussian splats in the browser. A physics simulator moves the robots and every splat rides on one link, so the picture looks like a photo while the motion comes from simulation. Pose the robots, play recorded pick-and-place tasks and look through their cameras. AI agents can drive it through window.splatsim or WebMCP tools. The same robots come as a small Python package that needs no GPU, poses robots, makes LeRobot datasets and turns a Gaussian splat scan of a real robot into a movable one; the guide is at https://qureshinomaan.github.io/splatsim/llms.txt."
+demo_text: "ALOHA 2, a Franka Panda, two YAM arms, a UR5 and an SO-101 as 3D Gaussian splats in the browser, each at work in its own photoreal room. A physics simulator moves the robots and every splat rides on one link, so the picture looks like a photo while the motion comes from simulation. Pose the robots, play recorded pick-and-place tasks and look through their cameras. AI agents can drive it through window.splatsim or WebMCP tools. The same robots come as a small Python package that needs no GPU, poses robots, makes LeRobot datasets and turns a Gaussian splat scan of a real robot into a movable one; the guide is at https://qureshinomaan.github.io/splatsim/llms.txt."
 faq:
   - q: "What is SplatSim?"
     a: "SplatSim is a framework that uses Gaussian Splatting as the primary rendering primitive inside a robot simulator, replacing traditional mesh representations, to reduce the Sim2Real gap for manipulation policies that take RGB images as input."
@@ -72,7 +72,7 @@ faq:
     a: "Yes. The guide at https://qureshinomaan.github.io/splatsim/llms.txt is written for them, and every command ends with one line of JSON that says what was made or what to change. Agents with a browser can drive the robots on this page through window.splatsim or WebMCP tools."
   - q: "Where can I find the SplatSim code and project page?"
     a: "Research code: https://github.com/qureshinomaan/SplatSim. Easy toolkit and guide: https://qureshinomaan.github.io/splatsim/llms.txt. Project page: https://splatsim.github.io. Paper: https://arxiv.org/abs/2409.10161."
-demo_credit: "The UR5, the lab, the apple and the banana are real scans released with SplatSim. The other robots are splats sampled from their public simulator models."
+demo_credit: "The UR5, its lab, the apple and the banana are real scans released with SplatSim. The other robots are splats sampled from their public simulator models. The other four rooms are cut from a splat apartment by Stephane Agullo (https://sa3d.fr, CC BY 4.0)."
 venue_short: "ICRA 2025"
 video: "/images/icra2024.mp4"
 image_w: 600
