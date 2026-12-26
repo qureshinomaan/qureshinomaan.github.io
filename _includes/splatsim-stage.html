@@ -1,23 +1,17 @@
 {%- assign media = '/splatsim/media/' | relative_url -%}
 <link rel="stylesheet" href="{{ '/splatsim/stage.css' | relative_url }}">
-<script type="importmap">
-{ "imports": {
-    "three": "{{ '/js/vendor/three/three.module.min.js' | relative_url }}",
-    "three/addons/": "{{ '/js/vendor/three/addons/' | relative_url }}",
-    "@sparkjsdev/spark": "{{ '/js/vendor/spark/spark.module.min.js' | relative_url }}"
-} }
-</script>
+<link rel="modulepreload" href="{{ '/splatsim/splats.js' | relative_url }}">
 <div id="sim"><section class="lab" id="splatsim-stage" aria-label="Five robots made of Gaussian splats">
   <div class="lab-stage"><div class="lab-gate">
     <picture><source media="(max-width: 760px)" srcset="{{ media }}cubes-phone.jpg" width="780" height="920"><img src="{{ media }}cubes.jpg" width="1600" height="600" fetchpriority="high" alt="Five cube-shaped rooms, each with a robot at a table: ALOHA 2 in a dining room, a Franka Panda in a living room, two YAM arms on a terrace, a UR5 in the real lab and an SO-101 in a kitchen"></picture>
     <video muted loop playsinline autoplay preload="metadata" width="1600" height="600" aria-hidden="true" tabindex="-1"><source media="(min-width: 761px)" src="{{ media }}cubes.mp4" type="video/mp4"><source media="(max-width: 760px)" src="{{ media }}cubes-phone.mp4" type="video/mp4"></video>
-    <div><button type="button" class="lab-go">Open it in 3D</button><span>Pose the robots<i>, play their tasks and look through their cameras</i>. Loads about 4 MB.</span></div>
+    <div><button type="button" class="lab-go">Open it in 3D</button><span>Pose the robots<i>, play their tasks and look through their cameras</i></span></div>
   </div></div>
   <div class="lab-bar" hidden></div>
 </section></div>
 <noscript><p>The live version needs JavaScript. The film, the pictures and the commands below work without it.</p></noscript>
 <p class="sim-caption stage-note">Five robots as Gaussian splats, moved by a physics simulator. The UR5 is in the paper's real lab. The other rooms are cut from <a href="https://superspl.at/view?id=cdcec084">a splat apartment</a> by Stephane Agullo (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). <a href="#visual">How it works</a></p>
-<script type="module" src="{{ '/splatsim/stage.js' | relative_url }}"></script>
+<script type="module" src="{{ '/splatsim/stage.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
 <script>
 (function () {
   var v = document.querySelector(".lab-gate video"); if (!v) return;
