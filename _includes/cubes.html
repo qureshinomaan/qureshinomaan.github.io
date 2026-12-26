@@ -2,7 +2,7 @@
 {%- assign media = '/splatsim/media/' | relative_url -%}
 {%- assign paper = site.papers | where: "short", "SplatSim" | first -%}
 <figure class="cubes{% if include.small %} is-small{% endif %}">
-    <a class="cubes-film" href="{{ paper.url | relative_url }}" aria-label="SplatSim: open the five robots in 3D">
+    <a class="cubes-film" href="{{ paper.url | relative_url }}#3d" aria-label="SplatSim: open the five robots in 3D">
         <span class="cubes-shade" aria-hidden="true"><span></span></span>
         <span class="cubes-cut">
             <picture><source media="(max-width: 640px)" srcset="{{ media }}cubes-cluster.jpg" width="900" height="1244"><img src="{{ media }}cubes-row.jpg" width="1800" height="484" loading="lazy" alt="Five cube-shaped rooms, each with a robot at a table: ALOHA 2 in a dining room, a Franka Panda in a living room, two YAM arms on a terrace, a UR5 in the real lab and an SO-101 in a kitchen"></picture>
@@ -14,8 +14,18 @@
         <p class="pub-venue"><span class="badge">{{ paper.venue_short }}</span></p>
         <h3><a href="{{ paper.url | relative_url }}">SplatSim</a></h3>
         <p>Five robots made of Gaussian splats, each at work in its own photoreal room. A physics simulator moves them.</p>
-        <p class="pub-links"><a class="pill pill-accent" href="{{ paper.url | relative_url }}">Open it in 3D</a><a class="tlink" href="{{ paper.paper_link }}">Paper</a><a class="tlink" href="{{ paper.code_link }}">Code</a></p>
+        <p class="pub-links"><a class="pill pill-accent" href="{{ paper.url | relative_url }}#3d">Open it in 3D</a><a class="tlink" href="{{ paper.paper_link }}">Paper</a><a class="tlink" href="{{ paper.code_link }}">Code</a></p>
         {%- endunless %}
         <p class="fine">Four of the rooms are cut from <a href="https://superspl.at/view?id=cdcec084">a splat apartment</a> by Stephane Agullo (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
     </figcaption>
 </figure>
+<script>
+/* a finger or the mouse is on its way: fetch what the 3D view needs first */
+(function (f) {
+  var go = function () {
+    if (!go) return; go = null;
+    ["stage.js?v={{ site.time | date: '%s' }}", "splats.js", "live/yam.cube.bin", "live/yam.webp"].forEach(function (u) { fetch("{{ '/splatsim/' | relative_url }}" + u).catch(function () {}); });
+  };
+  ["pointerenter", "touchstart", "focusin"].forEach(function (n) { f.addEventListener(n, function () { if (go) go(); }, { passive: true }); });
+})(document.currentScript.previousElementSibling);
+</script>
