@@ -91,7 +91,7 @@ title: Nomaan Qureshi
             <div class="pub-links">
                 <a class="pill" href="{{ pub.paper_link }}">Paper</a>
                 {%- if pub.demo %}<a class="pill pill-accent" href="{{ pub.url | relative_url }}#sim">Interactive visual</a>{% endif %}
-                {%- if pub.project_link %}<a class="tlink" href="{{ pub.project_link }}">Project</a>{% endif %}
+                {%- if pub.project_link %}<a class="tlink" href="{{ pub.project_link }}">{{ pub.project_label | default: "Project" }}</a>{% endif %}
                 {%- if pub.code_link %}<a class="tlink" href="{{ pub.code_link }}">Code</a>{% endif %}
                 {%- if pub.video_link %}<a class="tlink" href="{{ pub.video_link }}">Video</a>{% endif %}
                 <button class="tlink" type="button" aria-expanded="false" aria-controls="info-{{ slug }}" onclick="toggleInfo(this)">Why?</button>

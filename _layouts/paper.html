@@ -23,7 +23,7 @@ layout: default
       {% if page.arm_demo %}<a class="tlink" href="#arm">Arm simulator</a>{% endif %}
       {% if page.pdf_link %}<a class="tlink" href="{{ page.pdf_link }}">PDF</a>{% endif %}
       {% if page.doi %}<a class="tlink" href="https://doi.org/{{ page.doi }}">DOI</a>{% endif %}
-      {% if page.project_link %}<a class="tlink" href="{{ page.project_link }}">Project page</a>{% endif %}
+      {% if page.project_link %}<a class="tlink" href="{{ page.project_link }}">{{ page.project_label | default: "Project page" }}</a>{% endif %}
       {% if page.code_link %}<a class="tlink" href="{{ page.code_link }}">Code</a>{% endif %}
       {% if page.video_link %}<a class="tlink" href="{{ page.video_link }}">Video</a>{% endif %}
       <a class="tlink" href="#cite">Cite</a>
@@ -120,7 +120,7 @@ layout: default
     {% if page.doi %}<dt>DOI</dt><dd><a href="https://doi.org/{{ page.doi }}">{{ page.doi }}</a></dd>{% endif %}
     {% if page.arxiv %}<dt>arXiv</dt><dd><a href="https://arxiv.org/abs/{{ page.arxiv }}">{{ page.arxiv }}</a></dd>{% endif %}
     {% if page.code_link %}<dt>Code</dt><dd><a href="{{ page.code_link }}">{{ page.code_link | remove: "https://" }}</a></dd>{% endif %}
-    {% if page.project_link %}<dt>Project page</dt><dd><a href="{{ page.project_link }}">{{ page.project_link | remove: "https://" }}</a></dd>{% endif %}
+    {% if page.project_link %}<dt>{{ page.project_label | default: "Project page" }}</dt><dd><a href="{{ page.project_link }}">{{ page.project_link | remove: "https://" }}</a></dd>{% endif %}
     {% if page.topics %}<dt>Topics</dt><dd class="topics-line">{% for t in site.data.topics %}{% if page.topics contains t.slug %}<a href="{{ '/research/' | relative_url }}#{{ t.slug }}">{{ t.name }}</a> {% endif %}{% endfor %}</dd>{% endif %}
     {% if page.keywords %}<dt>Keywords</dt><dd>{{ page.keywords | join: ", " }}</dd>{% endif %}
   </dl>

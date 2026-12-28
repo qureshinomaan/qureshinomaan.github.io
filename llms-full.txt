@@ -32,7 +32,7 @@ Each paper page also has an interactive visual. Those visuals are simplified toy
 - Code: {{ p.code_link }}
 {%- endif %}
 {%- if p.project_link %}
-- Project page: {{ p.project_link }}
+- {{ p.project_label | default: "Project page" }}: {{ p.project_link }}
 {%- endif %}
 {%- if p.keywords %}
 - Keywords: {{ p.keywords | join: ", " }}
