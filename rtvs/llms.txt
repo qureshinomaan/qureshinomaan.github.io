@@ -6,9 +6,24 @@
 - DOI: https://doi.org/10.1109/IROS51168.2021.9636290
 - Research code: https://github.com/VedanshM/RTVS
 - Licence: `rtvs.py` and `rtvs.js` are MIT (https://qureshinomaan.github.io/rtvs/LICENSE.txt). Use them in any project, commercial ones included, and keep the notice. A citation is appreciated.
-- The files below are compact re-implementations written for the web. They are not the paper's code and do not reproduce its results.
+- `rtvs.py` and `rtvs.js` are compact re-implementations written for the web. They are not the paper's code and do not reproduce its results.
 
-## Python (needs NumPy)
+## The package: for robots
+
+    pip install "rtvs[all] @ git+https://github.com/qureshinomaan/rtvs"
+    rtvs check      # ends with "ok": true
+    rtvs guide      # everything an agent needs, in one page
+    rtvs demo       # see it work without a robot
+
+- `calibrate(move, look)`: finds out how the camera sits on the robot, from six small moves and without a printed board
+- `Flow()`: optical flow, NeuFlow v2 without a graphics card, or RAFT
+- `Servo(goal_picture, setup)`: returns speeds for the robot until its camera sees the goal picture
+- The guide on the web: https://raw.githubusercontent.com/qureshinomaan/rtvs/main/AGENTS.md
+- Tested in simulation, not on a real robot yet. It has no collision checks.
+
+The one-file versions below are for learning and for the live scene. They share the import name `rtvs`: do not put `rtvs.py` next to your script when you use the package.
+
+## One Python file (needs NumPy)
 
     curl -O https://qureshinomaan.github.io/rtvs/rtvs.py
     python rtvs.py          # servo a simulated camera from five starts

@@ -795,6 +795,64 @@ details.more .news {
     }
 }
 
+.cite-box + p {
+    margin-top: 18px;
+}
+.cite-box + .cite-box {
+    margin-top: 12px;
+}
+
+/* RTVS: three rooms for calibrate, Flow and Servo. The outlines come from dev/cubes of the rtvs package. */
+
+.trio .cubes-film {
+    aspect-ratio: 1800 / 752;
+}
+.trio .cubes-cut, .trio .cubes-shade span {
+    -webkit-clip-path: polygon(33.24% 15.25%,33.32% 22.16%,19.59% 9.32%,0.62% 23.90%,2.40% 79.55%,17.29% 98.41%,35.70% 79.54%,35.62% 71.47%,49.97% 87.21%,64.32% 71.47%,64.25% 79.54%,82.65% 98.41%,97.54% 79.55%,99.32% 23.90%,80.35% 9.32%,66.63% 22.15%,66.70% 15.25%,49.97% 1.55%);
+    clip-path: polygon(33.24% 15.25%,33.32% 22.16%,19.59% 9.32%,0.62% 23.90%,2.40% 79.55%,17.29% 98.41%,35.70% 79.54%,35.62% 71.47%,49.97% 87.21%,64.32% 71.47%,64.25% 79.54%,82.65% 98.41%,97.54% 79.55%,99.32% 23.90%,80.35% 9.32%,66.63% 22.15%,66.70% 15.25%,49.97% 1.55%);
+}
+.trio.is-top {
+    margin: 8px 0 30px 0;
+}
+.trio figcaption {
+    max-width: none;
+}
+.trio figcaption .fine {
+    max-width: 62em;
+}
+/* on a wide screen as wide as the head of the page */
+@media (min-width: 760px) {
+    .trio.is-top {
+        width: min(1160px, 100vw - 64px);
+        margin-left: calc(50% - min(580px, 50vw - 32px));
+    }
+}
+.trio-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px 30px;
+    margin: 0 0 22px 0;
+}
+.trio-steps dt {
+    font-weight: 700;
+    color: var(--heading);
+}
+.trio-steps dd {
+    margin: 2px 0 0 0;
+}
+@media (max-width: 640px) {
+    .trio .cubes-film {
+        aspect-ratio: 900 / 1480;
+    }
+    .trio .cubes-cut, .trio .cubes-shade span {
+        -webkit-clip-path: polygon(0.97% 6.37%,2.83% 35.22%,34.07% 42.80%,34.38% 56.48%,4.68% 63.96%,6.27% 88.71%,35.75% 98.75%,66.71% 88.71%,67.13% 71.85%,97.26% 62.97%,99.04% 36.29%,68.17% 29.91%,68.76% 6.36%,35.70% 0.84%);
+        clip-path: polygon(0.97% 6.37%,2.83% 35.22%,34.07% 42.80%,34.38% 56.48%,4.68% 63.96%,6.27% 88.71%,35.75% 98.75%,66.71% 88.71%,67.13% 71.85%,97.26% 62.97%,99.04% 36.29%,68.17% 29.91%,68.76% 6.36%,35.70% 0.84%);
+    }
+    .trio-steps {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Contact */
 
 .contact-list {

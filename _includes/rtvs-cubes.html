@@ -1,0 +1,17 @@
+{%- comment -%} What the rtvs package does, in three rooms. Cut out along the edges so that the page shows through. Made by dev/cubes in the rtvs package (views row and stack). {%- endcomment -%}
+{%- assign media = '/rtvs/media/' | relative_url -%}
+{%- assign paper = site.papers | where: "short", "RTVS" | first -%}
+<figure class="cubes trio{% if include.small %} is-small{% endif %}{% if include.top %} is-top{% endif %}">
+    <a class="cubes-film" href="{% if include.top %}#visual{% else %}{{ paper.url | relative_url }}{% endif %}" aria-label="{% if include.top %}Fly the camera yourself, further down{% else %}RTVS: visual servoing from optical flow{% endif %}">
+        <span class="cubes-shade" aria-hidden="true"><span></span></span>
+        <span class="cubes-cut">
+            <picture><source media="(max-width: 640px)" srcset="{{ media }}cubes-stack.jpg" width="900" height="1480"><img src="{{ media }}cubes-row.jpg" width="1800" height="752" {% if include.top %}fetchpriority="high"{% else %}loading="lazy"{% endif %} alt="Three cube-shaped rooms at dusk. Calibrate: a robot arm in a living room makes a small move while its camera throws one colour onto the wall. Flow: a robot dog on a terrace lights a sofa in the colours of optical flow. Servo: a drone in a garden flies towards a golden frame"></picture>
+            <video muted loop playsinline preload="none" data-autoplay aria-hidden="true" tabindex="-1"><source media="(min-width: 641px)" src="{{ media }}cubes-row.mp4" type="video/mp4"><source media="(max-width: 640px)" src="{{ media }}cubes-stack.mp4" type="video/mp4"></video>
+        </span>
+    </a>
+    {%- unless include.top %}
+    <figcaption>
+        <p class="fine">What the <a href="{{ paper.url | relative_url }}#package">rtvs package</a> does: find out how the camera sits on the robot, see which way to go, and go there. Simulated robots. Rooms: <a href="https://superspl.at/view?id=cdcec084">a splat apartment</a> by Stephane Agullo (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and the garden of the Mip-NeRF 360 dataset.</p>
+    </figcaption>
+    {%- endunless %}
+</figure>

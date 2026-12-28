@@ -1,6 +1,6 @@
 ---
 layout: paper
-last_modified_at: "2026-12-24"
+last_modified_at: "2026-12-28"
 share_image: "/images/rtvs-share.jpg"
 title: "RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing"
 short: "RTVS"
@@ -40,6 +40,11 @@ paper_link: "https://ieeexplore.ieee.org/abstract/document/9636290"
 doi: "10.1109/IROS51168.2021.9636290"
 video_link: "https://www.youtube.com/watch?v=iQidWKBwkDw"
 image: "/images/rtvs.jpg"
+card_image: "/rtvs/media/cubes-card.jpg"
+card_video: "/rtvs/media/cubes-card.mp4"
+card_w: 660
+card_h: 440
+share_video: "/rtvs/media/cubes-row.mp4"
 highlight: false
 tldr: "Simple extension of DeepMPCVS for real-time visual servoing. Although simple, we later built upon this to several cool works. In general, got me interested in visual servoing."
 contribution: "First paper! I came up with the core idea of using a lightweight neural network, instead of heavy lstm pipeline. Pushkal and Abhinav helped me refine the idea and wrote the paper. Harit and Gaurav helped with the paper writing and initial problem formulation. Prof. Madhava was the main advisor."
@@ -65,11 +70,13 @@ faq:
   - q: "What is the interaction matrix in visual servoing?"
     a: "The interaction matrix, also called the image Jacobian, says how each image point moves when the camera moves. For a point at (x, y) with depth Z it has two rows and six columns, one column per camera axis. The three translation columns are divided by depth, so near points move more; the three rotation columns do not depend on depth. The page draws each column as a flow field over a real scene."
   - q: "How can I control a robot camera from optical flow and a goal image?"
-    a: "Compute optical flow from the current image to the goal image, get a depth estimate, and pass both to a visual servoing controller, which returns a 6-DoF camera velocity. Apply it, look again and repeat until the flow is gone. A one-file Python version that needs only NumPy is at https://qureshinomaan.github.io/rtvs/rtvs.py, and a JavaScript version is at https://qureshinomaan.github.io/rtvs/rtvs.js."
+    a: "Compute optical flow from the current image to the goal image, get a depth estimate, and pass both to a visual servoing controller, which returns a 6-DoF camera velocity. Apply it, look again and repeat until the flow is gone. The rtvs package does all of this, and first finds out how the camera sits on the robot: https://github.com/qureshinomaan/rtvs. A one-file Python version of the controller that needs only NumPy is at https://qureshinomaan.github.io/rtvs/rtvs.py, and a JavaScript version is at https://qureshinomaan.github.io/rtvs/rtvs.js."
   - q: "Can AI agents use RTVS?"
     a: "Yes. The page exposes a live servoing scene on window.rtvs and as WebMCP tools: an agent can read the flow error and camera pose, send velocities, or let the controller finish. The same controller can be downloaded as a single Python or JavaScript file. The guide for agents is at https://qureshinomaan.github.io/rtvs/llms.txt."
   - q: "How fast and accurate is RTVS in the paper?"
     a: "In the Habitat simulator on eight indoor scenes, RTVS ran at 10.52 Hz with optical flow included. Average total servoing time was 166 seconds against 655 seconds for DeepMPCVS, with a final error of 0.02 m and 0.59 degrees."
+  - q: "Which way does my robot's camera move? Do I need hand-eye calibration for visual servoing?"
+    a: "You need to know how the camera sits on the robot, but you do not need a printed board for it. The calibrate function of the rtvs package makes six small moves, one per axis, measures the optical flow each one causes, and works out the camera's angle and place on the hand, its focal length, mirrored pictures and swapped or reversed axes. On 60 simulated robots the angle was typically 0.25 degrees off. For the camera's place to a millimetre, use a printed board; the package has the tools for that too."
   - q: "What is RTVS?"
     a: "RTVS is a lightweight model predictive control (MPC) framework for visual servoing. It generates control near real time, at a frequency of 10.52 Hz, while keeping the multi-step-ahead MPC formulation."
   - q: "How does RTVS reach near real-time rates?"

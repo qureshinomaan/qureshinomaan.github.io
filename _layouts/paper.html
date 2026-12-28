@@ -10,7 +10,7 @@ layout: default
   {%- endif -%}
 {%- endfor -%}
 <article class="paper">
-  {% if page.visual == "splatsim" %}{% include splatsim-stage.html %}{% endif %}
+  {% if page.visual == "splatsim" %}{% include splatsim-stage.html %}{% elsif page.visual == "garden" %}{% include rtvs-cubes.html top=true %}{% endif %}
   <header class="paper-head">
     <p class="breadcrumb"><a href="{{ '/' | relative_url }}">Nomaan Qureshi</a> <span aria-hidden="true">/</span> <a href="{{ '/research/' | relative_url }}">Research</a></p>
     <p class="pub-venue"><span class="badge">{{ page.venue_short | default: page.year }}</span>{% if page.note %}<span class="badge badge-accent">{{ page.note }}</span>{% endif %}</p>
