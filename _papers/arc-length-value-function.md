@@ -45,7 +45,7 @@ abstract: "This paper presents a real-time algorithm for computing the optimal s
 faq:
   # one more question, from the script
   - q: "In which order should a robot arm pick things so that it is fastest?"
-    a: "In the order in which its joints travel least. That is often not the shortest way for the hand, because two places that are close on the table can be far apart for the joints. The paper teaches a small network this distance and plans with it. In Python: order in the package tablework, for Franka Panda, UR5e, xArm7, Kinova Gen3 or your own URDF (pip install \"tablework @ git+https://github.com/qureshinomaan/tablework\")."
+    a: "In the order in which its joints travel least. That is often not the shortest way for the hand, because two places that are close on the table can be far apart for the joints. The paper teaches a small network this distance and plans with it. In Python: order in the package tablework, for Franka Panda, UR5e, xArm7, Kinova Gen3 or your own URDF (pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl)."
   - q: "What problem does the paper solve?"
     a: "It computes, in real time, the optimal sequence and motion plans for a fixed-base manipulator to pick and place a set of given objects. Optimality is defined as the total execution time of the sequence or its proxy, the arc length in joint space."
   - q: "Why not order the objects by Euclidean distance?"
@@ -66,13 +66,13 @@ cube:
   alt: "A cube-shaped room at dusk with a robot arm in the middle of a round table. Coloured light shows how far the joints have to go from here to every place on the table. A white line spreads from the hand, and the clay vase that it reaches first is fetched next"
 use:
   name: "tablework"
-  repo: "https://github.com/qureshinomaan/tablework"
+  wheel: "https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
   licence: "https://spdx.org/licenses/MIT.html"
   guide: "https://qureshinomaan.github.io/tablework/llms.txt"
   about: "tablework: three tools for a robot arm at a table, in Python with only numpy. order works out which pick-and-place job comes first and the joint angles for every stop, so that the joints travel as little as possible. Built in: Franka Panda, UR5e, xArm7, Kinova Gen3; others from a URDF file."
   title: "Use it on your robot"
-  text: "<code>order</code> says which job comes first, and gives the joint angles for every stop. It needs only numpy, no training and no simulator. Franka Panda, UR5e, xArm7 and Kinova Gen3 are built in, others come from their URDF file. It is part of the <a href=\"https://github.com/qureshinomaan/tablework\">tablework</a> package."
-  install: "pip install \"tablework @ git+https://github.com/qureshinomaan/tablework\""
+  text: "<code>order</code> says which job comes first, and gives the joint angles for every stop. It needs only numpy, no training and no simulator. Franka Panda, UR5e, xArm7 and Kinova Gen3 are built in, others come from their URDF file. It is part of the <a href=\"/tablework/llms.txt\">tablework</a> package."
+  install: "pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
   code: |
     from tablework import order
 

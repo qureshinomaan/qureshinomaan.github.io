@@ -47,7 +47,7 @@ abstract: "Manipulating a target object using non-prehensile actions presents a 
 faq:
   # one more question, from the script
   - q: "How can a robot push an object around obstacles without grasping it?"
-    a: "Split the job. A planner that sees the scene finds the way around the obstacles, and a controller that sees only the object strikes it from one waypoint to the next. A new scene then needs no new controller. In Python: Push in the package tablework, which learns from its own strikes how far the object slides (pip install \"tablework @ git+https://github.com/qureshinomaan/tablework\")."
+    a: "Split the job. A planner that sees the scene finds the way around the obstacles, and a controller that sees only the object strikes it from one waypoint to the next. A new scene then needs no new controller. In Python: Push in the package tablework, which learns from its own strikes how far the object slides (pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl)."
   - q: "What does the paper propose?"
     a: "A framework for non-prehensile tabletop manipulation that disentangles planning from control. It has two components: an A* planner that takes the scene context into account, and a low-level reinforcement learning (RL) controller that moves the object."
   - q: "What is pushing by striking?"
@@ -68,13 +68,13 @@ cube:
   alt: "A cube-shaped terrace at dusk with a robot arm in the middle of a round table. Coloured light shows at every place which way to go around the pots. The arm strikes a white puck, which slides from one golden ring to the next"
 use:
   name: "tablework"
-  repo: "https://github.com/qureshinomaan/tablework"
+  wheel: "https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
   licence: "https://spdx.org/licenses/MIT.html"
   guide: "https://qureshinomaan.github.io/tablework/llms.txt"
   about: "tablework: three tools for a robot arm at a table, in Python with only numpy. Push moves a thing around obstacles by striking it: a planner finds the way through the scene, a controller learns from every strike how the thing slides."
   title: "Use it on your robot"
-  text: "<code>Push</code> tells the robot where to strike, which way and how fast. A planner looks at the scene and finds the way around the obstacles. A controller looks only at the thing and learns from every strike how far it slides. It is part of the <a href=\"https://github.com/qureshinomaan/tablework\">tablework</a> package."
-  install: "pip install \"tablework @ git+https://github.com/qureshinomaan/tablework\""
+  text: "<code>Push</code> tells the robot where to strike, which way and how fast. A planner looks at the scene and finds the way around the obstacles. A controller looks only at the thing and learns from every strike how far it slides. It is part of the <a href=\"/tablework/llms.txt\">tablework</a> package."
+  install: "pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
   code: |
     from tablework import Push
 

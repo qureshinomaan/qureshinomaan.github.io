@@ -12,11 +12,11 @@ What do you want to do?
 ## 1. Install (once, about a minute)
 
 ```
-pip install "rtvs[all] @ git+https://github.com/qureshinomaan/rtvs"
+pip install "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
 rtvs check
 ```
 
-`rtvs check` ends with `"ok": true` when everything works. On the robot's own computer `pip install git+https://github.com/qureshinomaan/rtvs` is enough; `[all]` adds the practice room, a photo-like apartment made of Gaussian splats. If `rtvs` is not found, use `python -m rtvs`.
+`rtvs check` ends with `"ok": true` when everything works. On the robot's own computer `pip install https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl` is enough; `[all]` adds the practice room, a photo-like apartment made of Gaussian splats. If `rtvs` is not found, use `python -m rtvs`.
 
 See it work without a robot (about a minute each):
 

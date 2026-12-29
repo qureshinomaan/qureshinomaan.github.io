@@ -19,6 +19,9 @@
 {%- if p.code_link %}
 - Code: {{ p.code_link }}
 {%- endif %}
+{%- for k in site.data.packages %}{% if k.papers contains p.slug %}
+- Package: {{ k.name }}, `{{ k.install }}`, guide for agents: {{ k.guide | absolute_url }}
+{%- endif %}{% endfor %}
 
 ## In the author's words
 
@@ -38,8 +41,8 @@
 {% endif %}
 {{ p.use.tested | strip_html }}
 
-- Repository: {{ p.use.repo }}
-- Guide for agents: {{ p.use.guide }}
+{% if p.use.repo %}- Repository: {{ p.use.repo }}
+{% endif %}- Guide for agents: {{ p.use.guide }}
 {% endif %}{% if p.abstract %}
 ## Abstract
 

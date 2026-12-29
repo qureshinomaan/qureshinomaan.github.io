@@ -25,7 +25,7 @@ Each page below has a short summary, the abstract where available, questions and
 - [SplatSim for agents and developers]({{ '/splatsim/llms.txt' | absolute_url }}): a small Python package without a GPU. Pose UR5, Franka, bimanual YAM, ALOHA 2 or SO-101 as Gaussian splats, make LeRobot datasets, and turn a splat scan of a real robot into a movable one (real2sim)
 - [Imagine2Servo for agents]({{ '/imagine2servo/llms.txt' | absolute_url }}): drive a simulated robot arm, supply your own imagined goal images, and a sketch of the loop for a real robot
 {%- for k in site.data.packages %}{% if k.agents != "" %}
-- [{{ k.name }}]({{ k.url }}): {{ k.agents }} [Guide for agents]({{ k.guide | absolute_url }})
+- [{{ k.name }}]({{ k.repo | default: k.guide | absolute_url }}): {{ k.agents }} Install: `{{ k.install }}` [Guide for agents]({{ k.guide | absolute_url }})
 {%- endif %}{% endfor %}
 - [RTVS for agents and developers]({{ '/rtvs/llms.txt' | absolute_url }}): how to use the controller and drive the live scene
 - [rtvs.py]({{ '/rtvs/rtvs.py' | absolute_url }}): visual servoing from optical flow in one NumPy file

@@ -13,7 +13,7 @@ What do you want to do?
 ## 1. Install (once, a few seconds)
 
 ```
-pip install "tablework[all] @ git+https://github.com/qureshinomaan/tablework"
+pip install "tablework[all] @ https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
 tablework check
 ```
 

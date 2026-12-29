@@ -46,7 +46,7 @@ demo_text: "Servoing only works when the goal image overlaps what the camera cur
 faq:
   # one more question, from the script
   - q: "How do I run Imagine2Servo on my own robot?"
-    a: "With Imagine in the Python package rtvs (pip install \"rtvs[all] @ git+https://github.com/qureshinomaan/rtvs\"). You bring an image editing model, for instance InstructPix2Pix trained on your recordings as in the paper; the package makes the training pairs, checks every drawn picture and moves the robot until its camera sees it. The research code of the paper is at https://github.com/pranjali-pathre/Imagine2Servo."
+    a: "With Imagine in the Python package rtvs (pip install \"rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl\"). You bring an image editing model, for instance InstructPix2Pix trained on your recordings as in the paper; the package makes the training pairs, checks every drawn picture and moves the robot until its camera sees it. The research code of the paper is at https://github.com/pranjali-pathre/Imagine2Servo."
   - q: "Is Imagine2Servo a world model?"
     a: "Not in the full sense, but it is closely related. Like a world model, it predicts a future observation: a diffusion model takes the current camera image and a text instruction and generates the view the robot should reach next. The paper calls this a visual foresight model. Unlike a world model used for planning, it does not predict the outcome of each possible action. A visual servoing controller works out the motion that makes the camera match the imagined view."
   - q: "How can an image generation or image editing model control a robot?"
@@ -94,13 +94,13 @@ cube:
   alt: "A cube-shaped dining room at dusk with a robot arm. A golden frame shows the view that the camera should reach next, coloured light shows which way things still have to go, and the picture of that view hangs on the wall. On the base stands: go to the cactus"
 use:
   name: "rtvs"
-  repo: "https://github.com/qureshinomaan/rtvs"
+  wheel: "https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
   licence: "https://spdx.org/licenses/MIT.html"
   guide: "https://qureshinomaan.github.io/rtvs/agents.txt"
   about: "Imagine, part of the rtvs Python package: the Imagine2Servo loop around any image model. The model draws what the camera should see next, the package checks whether a camera could see that from near here, and visual servoing moves the robot until it does."
   title: "Use it on your robot"
-  text: "<code>Imagine</code> is the loop of the paper around an image model of your choice. The model draws what the camera should see next. The package checks that a camera could see this from near here, and moves the robot until it does. Then the model draws again. It is part of the <a href=\"https://github.com/qureshinomaan/rtvs\">rtvs</a> package."
-  install: "pip install \"rtvs[all] @ git+https://github.com/qureshinomaan/rtvs\""
+  text: "<code>Imagine</code> is the loop of the paper around an image model of your choice. The model draws what the camera should see next. The package checks that a camera could see this from near here, and moves the robot until it does. Then the model draws again. It is part of the <a href=\"/rtvs/agents.txt\">rtvs</a> package."
+  install: "pip install \"rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl\""
   code: |
     from rtvs import Imagine, Setup
 

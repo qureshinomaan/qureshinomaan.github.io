@@ -1,6 +1,6 @@
 ---
 layout: paper
-last_modified_at: "2026-12-28"
+last_modified_at: "2026-12-29"
 package_at: "#package"
 share_image: "/images/rtvs-share.jpg"
 title: "RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing"
@@ -71,7 +71,7 @@ faq:
   - q: "What is the interaction matrix in visual servoing?"
     a: "The interaction matrix, also called the image Jacobian, says how each image point moves when the camera moves. For a point at (x, y) with depth Z it has two rows and six columns, one column per camera axis. The three translation columns are divided by depth, so near points move more; the three rotation columns do not depend on depth. The page draws each column as a flow field over a real scene."
   - q: "How can I control a robot camera from optical flow and a goal image?"
-    a: "Compute optical flow from the current image to the goal image, get a depth estimate, and pass both to a visual servoing controller, which returns a 6-DoF camera velocity. Apply it, look again and repeat until the flow is gone. The rtvs package does all of this, and first finds out how the camera sits on the robot: https://github.com/qureshinomaan/rtvs. A one-file Python version of the controller that needs only NumPy is at https://qureshinomaan.github.io/rtvs/rtvs.py, and a JavaScript version is at https://qureshinomaan.github.io/rtvs/rtvs.js."
+    a: "Compute optical flow from the current image to the goal image, get a depth estimate, and pass both to a visual servoing controller, which returns a 6-DoF camera velocity. Apply it, look again and repeat until the flow is gone. The rtvs package does all of this, and first finds out how the camera sits on the robot; its guide is at https://qureshinomaan.github.io/rtvs/agents.txt. A one-file Python version of the controller that needs only NumPy is at https://qureshinomaan.github.io/rtvs/rtvs.py, and a JavaScript version is at https://qureshinomaan.github.io/rtvs/rtvs.js."
   - q: "Can AI agents use RTVS?"
     a: "Yes. The page exposes a live servoing scene on window.rtvs and as WebMCP tools: an agent can read the flow error and camera pose, send velocities, or let the controller finish. The same controller can be downloaded as a single Python or JavaScript file. The guide for agents is at https://qureshinomaan.github.io/rtvs/llms.txt."
   - q: "How fast and accurate is RTVS in the paper?"

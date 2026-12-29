@@ -65,7 +65,7 @@ title: Nomaan Qureshi
     <dl class="packages">
         {%- for k in site.data.packages %}
         <div>
-            <dt><a href="{{ k.url | relative_url }}">{{ k.name }}</a></dt>
+            <dt><a href="{{ k.url | default: k.repo | default: k.guide | relative_url }}">{{ k.name }}</a></dt>
             <dd>{{ k.does }} <span class="fine">After {% for s in k.papers %}{% assign url = '/papers/' | append: s | append: '/' %}{% assign p = site.papers | where: "url", url | first %}<a href="{{ url | relative_url }}">{{ p.venue_short }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}. <a href="{{ k.guide | relative_url }}">Guide for agents</a></span></dd>
         </div>
         {%- endfor %}

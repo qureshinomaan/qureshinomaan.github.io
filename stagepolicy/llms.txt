@@ -13,7 +13,7 @@ What do you want to do?
 ## 1. Install (once)
 
 ```
-pip install "stagepolicy @ git+https://github.com/qureshinomaan/stagepolicy"
+pip install "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
 stagepolicy check
 ```
 
@@ -27,7 +27,7 @@ from stagepolicy import TimeIndexed
 
 policy = TimeIndexed(obs=39, act=4, heads=3)          # a torch module; hidden=(128, 128) by default
 
-t = step / horizon                                    # how much of the episode is over: a tensor (B,), 0 to 1
+t = step / horizon                                    # how much of the episode is over, 0 to 1: one number, or a tensor (B,)
 action = policy(obs, t)[:, 0]                         # obs (B, 39) -> (B, 1, 4) -> (B, 4), the mean of the action
 ```
 

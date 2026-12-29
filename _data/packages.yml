@@ -1,24 +1,25 @@
-# The packages: on the homepage and in llms.txt
+# The packages: on the homepage, on the paper pages and in the texts for agents. A package has a repo as soon as it is on GitHub; until then it installs from this website.
 - name: rtvs
-  url: "https://github.com/qureshinomaan/rtvs"
+  install: 'pip install "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"'
   guide: "/rtvs/agents.txt"
   does: "Moves a robot until its camera sees the picture you want. Finds out by itself how the camera is mounted, flies a drone around what stands in the way, and goes where your words say."
   agents: "Python package for visual servoing without a GPU. `calibrate` finds out how the camera sits on the robot from six small moves, `Servo` moves it until the camera sees a goal picture, `Avoid` flies a drone with one camera around obstacles, `Imagine` runs the Imagine2Servo loop around any image model."
   papers: [rtvs, flow-synthesis-visual-servoing, imagine2servo]
 - name: tablework
-  url: "https://github.com/qureshinomaan/tablework"
+  install: 'pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl'
   guide: "/tablework/llms.txt"
   does: "For a robot arm at a table: which thing to pick first, how to push one around the others, and how to do what a video shows."
   agents: "Python package for a robot arm at a table, numpy only. `order` plans which pick-and-place job comes first and the joint angles, `Push` pushes a thing around others by striking it, `watch` turns one video into a path that the robot repeats."
   papers: [arc-length-value-function, disentangling-planning-and-control, skills-from-video-differentiable-physics]
 - name: stagepolicy
-  url: "https://github.com/qureshinomaan/stagepolicy"
+  install: 'pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl'
   guide: "/stagepolicy/llms.txt"
   does: "Policy networks for tasks with stages, such as reach, grip, carry and let go. For PyTorch and Stable-Baselines3."
   agents: "PyTorch policies for manipulation tasks with stages: `TimeIndexed` (several heads, chosen by the time) and `SequencedLDS` (sequenced linear dynamical systems), with PPO, learning from demonstrations and a Stable-Baselines3 policy."
   papers: [time-indexing, deep-sequenced-linear-dynamical-systems]
 - name: splatsim
   url: "/papers/splatsim/#use"
+  install: "pip install https://qureshinomaan.github.io/splatsim/splatsim_easy-0.1.0-py3-none-any.whl"
   guide: "/splatsim/llms.txt"
   does: "Robots made of Gaussian splats that move with a physics simulator, and photo-like training data from them."
   agents: ""

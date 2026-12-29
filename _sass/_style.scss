@@ -856,7 +856,7 @@ details.more .news {
 /* on a wide screen as wide as the head of the page */
 @media (min-width: 760px) {
     .trio.is-top {
-        width: min(1160px, 100vw - 64px);
+        width: unquote("min(1160px, 100vw - 64px)");
         margin-left: calc(50% - min(580px, 50vw - 32px));
     }
 }
@@ -920,7 +920,7 @@ details.more .news {
         gap: clamp(24px, 4vw, 52px);
         align-items: center;
         --left: min(440px, 50vw - 32px);        /* the title starts where the head of the page does, the room may stand out on the right */
-        width: min(1010px, var(--left) + 50vw - 32px);
+        width: unquote("min(1010px, var(--left) + 50vw - 32px)");
         margin: 14px 0 0 calc(50% - var(--left));
     }
     .paper-top .paper-head {
@@ -972,7 +972,7 @@ details.more .news {
 }
 @media (min-width: 760px) {
     .paper .nine {
-        width: min(960px, 100vw - 64px);
+        width: unquote("min(960px, 100vw - 64px)");
         margin-left: calc(50% - min(480px, 50vw - 32px));
     }
 }

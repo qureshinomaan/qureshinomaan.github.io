@@ -42,7 +42,7 @@ demo_text: "A micro air vehicle flies among skyscrapers at dusk using a single f
 faq:
   # one more question, from the script
   - q: "How can a drone avoid buildings with only one camera?"
-    a: "By optical flow. The paper finds the building that stands in the way, draws the flow that would push it aside in the picture, and lets a visual servoing controller fly so that this flow comes true. In Python: Avoid in the rtvs package (pip install \"rtvs[all] @ git+https://github.com/qureshinomaan/rtvs\")."
+    a: "By optical flow. The paper finds the building that stands in the way, draws the flow that would push it aside in the picture, and lets a visual servoing controller fly so that this flow comes true. In Python: Avoid in the rtvs package (pip install \"rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl\")."
   - q: "What does this paper propose?"
     a: "A flow-synthesis-based visual servoing framework that enables long-range obstacle avoidance for micro air vehicles flying among tall skyscrapers, using a monocular camera."
   - q: "How does it avoid an obstacle?"
@@ -69,13 +69,13 @@ cube:
   alt: "A cube-shaped city at dusk. A small drone flies between lit high-rises. The tower that stands in its way glows turquoise, and streaks on it show which way it has to leave the picture. Golden rings mark the goals"
 use:
   name: "rtvs"
-  repo: "https://github.com/qureshinomaan/rtvs"
+  wheel: "https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
   licence: "https://spdx.org/licenses/MIT.html"
   guide: "https://qureshinomaan.github.io/rtvs/agents.txt"
   about: "Avoid, part of the rtvs Python package: flies a drone with one ordinary camera around what stands in the way to its goal. It draws the optical flow that would push the obstacle aside and flies so that this flow comes true. No depth camera, no map, nothing to train."
   title: "Use it on your drone"
-  text: "<code>Avoid</code> takes the picture of one ordinary camera and tells the drone how fast to go. On what stands in the way it draws the optical flow that would push it aside, and then flies so that this flow comes true. No depth camera, no map, nothing to train. It is part of the <a href=\"https://github.com/qureshinomaan/rtvs\">rtvs</a> package."
-  install: "pip install \"rtvs[all] @ git+https://github.com/qureshinomaan/rtvs\""
+  text: "<code>Avoid</code> takes the picture of one ordinary camera and tells the drone how fast to go. On what stands in the way it draws the optical flow that would push it aside, and then flies so that this flow comes true. No depth camera, no map, nothing to train. It is part of the <a href=\"/rtvs/agents.txt\">rtvs</a> package."
+  install: "pip install \"rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl\""
   code: |
     from rtvs import Avoid, Camera, toward
 
