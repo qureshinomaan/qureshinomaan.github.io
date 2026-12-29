@@ -37,7 +37,7 @@ code: |-
   # 실제 로봇 스캔을 움직이는 로봇으로
   splatsim scan --splat point_cloud.ply --robot ur5 --deg "0 -90 90 -90 -90 0" --out my_ur5
 tested: "로봇은 정말로 물건을 잡습니다. 접촉과 마찰은 MuJoCo가 계산하고, 실패한 시도는 버립니다. CPU 코어 두 개로 에피소드 하나에 30초쯤 걸립니다. 스캔 기능은 논문에서 쓴 실제 UR5 스캔과, 로봇 다섯 종류를 시뮬레이션으로 스캔한 것으로 시험했습니다. 이 도구의 데이터로 정책을 학습해 실제 로봇에서 시험한 사람은 아직 없습니다. 논문의 결과는 논문 자체의 과정으로 얻은 것입니다."
-ask: "https://qureshinomaan.github.io/splatsim/llms.txt 를 읽고 SplatSim을 설치한 다음, 양팔 YAM이 사과를 접시에 놓는 에피소드 10개를 LeRobot 데이터셋으로 만들고 미리보기 그림을 보여 주세요."
+ask: "https://qureshinomaan.github.io/ko/splatsim/guide.txt 를 읽고 SplatSim을 설치한 다음, 양팔 YAM이 사과를 접시에 놓는 에피소드 10개를 LeRobot 데이터셋으로 만들고 미리보기 그림을 보여 주세요."
 film: "방 네 개는 Stephane Agullo의 <a href=\"https://superspl.at/view?id=cdcec084\">가우시안 스플랫 아파트</a>(<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>)에서 가져왔습니다."
 faq:
 - q: "SplatSim은 무엇인가요?"

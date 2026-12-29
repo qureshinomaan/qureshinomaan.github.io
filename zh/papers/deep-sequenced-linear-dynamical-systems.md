@@ -35,7 +35,7 @@ code: |-
   # 五个动作，依次执行
   actions = policy(obs, t)
 tested: "三个分阶段的小任务，各训练三次，每次试错一百万步：普通网络九次全部失败，<code>SequencedLDS</code> 成功了五次，其中盖盖子两次，把盒子搬过隔板两次，套圆环一次。用一百条示教数据学习时，它在套圆环上遥遥领先（70%，普通网络 12%），在推物体上落后（73%，普通网络 100%）。"
-ask: "请阅读 https://qureshinomaan.github.io/stagepolicy/llms.txt ，安装 stagepolicy，在我的训练脚本里试用 SequencedLDS。每次只发送一个维度的动作，找出 state 和 scale 应该填什么。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/stagepolicy/guide.txt ，安装 stagepolicy，在我的训练脚本里试用 SequencedLDS。每次只发送一个维度的动作，找出 state 和 scale 应该填什么。"
 film: "影片里的策略是用这个工具包通过试错学会任务的，在新的起点上成功率为 93%。小光点遵循和机械手一样的规则，只是慢一些。房间取自 Stephane Agullo 的<a href=\"https://superspl.at/view?id=cdcec084\">高斯泼溅公寓</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）。机器人模型来自 MuJoCo Menagerie。"
 faq:
 - q: "由顺序线性动力系统组成的策略是什么意思？"

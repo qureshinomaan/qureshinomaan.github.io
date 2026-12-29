@@ -35,7 +35,7 @@ code: |-
   # 5 つの動作を順番に実行する
   actions = policy(obs, t)
 tested: "段階のある 3 つの小さなタスクで、それぞれ 3 回、100 万ステップずつ試行錯誤させました。普通のネットワークは 9 回とも失敗し、<code>SequencedLDS</code> は 5 回成功しました。鍋にふたをするのが 2 回、箱を壁の向こうへ移すのが 2 回、輪を棒に通すのが 1 回です。デモンストレーション 100 本から学習すると、輪のタスクでは群を抜いて良く（70%、普通のネットワークは 12%）、押すタスクでは劣りました（73%、普通のネットワークは 100%）。"
-ask: "https://qureshinomaan.github.io/stagepolicy/llms.txt を読んで stagepolicy をインストールし、私の学習スクリプトで SequencedLDS を試してください。動作を 1 つずつ送って、state と scale に何を入れるべきかを調べてください。"
+ask: "https://qureshinomaan.github.io/ja/stagepolicy/guide.txt を読んで stagepolicy をインストールし、私の学習スクリプトで SequencedLDS を試してください。動作を 1 つずつ送って、state と scale に何を入れるべきかを調べてください。"
 film: "動画の方策は、このパッケージを使って試行錯誤でタスクを覚えました。新しい初期状態での成功率は 93% です。小さな光は手先と同じ規則で、ゆっくり動いています。部屋は Stephane Agullo 氏の<a href=\"https://superspl.at/view?id=cdcec084\">ガウシアンスプラットのアパートメント</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）から切り出しました。ロボットのモデルは MuJoCo Menagerie のものです。"
 faq:
 - q: "逐次線形力学系でできた方策とは、どういうものですか？"

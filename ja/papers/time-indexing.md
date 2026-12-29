@@ -33,7 +33,7 @@ code: |-
   from stagepolicy import sb3
   PPO(sb3.TimeIndexedPolicy, sb3.WithTime(env))
 tested: "段階のある 3 つの小さなタスクで、それぞれ 3 回、100 万ステップずつ試行錯誤させました。普通のネットワークは 9 回とも失敗し、時刻を入力に加えても同じでした。<code>TimeIndexed</code> は 4 回成功しました。鍋にふたをするタスクでは 3 回とも、輪を棒に通すタスクでは 1 回です。良いデモンストレーションが 100 本あれば、普通のネットワークも 3 つのうち 2 つを覚えます。"
-ask: "https://qureshinomaan.github.io/stagepolicy/llms.txt を読んで stagepolicy をインストールし、私の学習スクリプトに TimeIndexed を組み込んでください。ほかは何も変えず、2 つの結果を比べてください。"
+ask: "https://qureshinomaan.github.io/ja/stagepolicy/guide.txt を読んで stagepolicy をインストールし、私の学習スクリプトに TimeIndexed を組み込んでください。ほかは何も変えず、2 つの結果を比べてください。"
 film: "動画の方策は、このパッケージを使って試行錯誤でタスクを覚えました。薄い線は、ほかの 2 つのヘッドならどこへ動くかを示します。部屋は Stephane Agullo 氏の<a href=\"https://superspl.at/view?id=cdcec084\">ガウシアンスプラットのアパートメント</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）から切り出しました。ロボットのモデルは MuJoCo Menagerie のものです。"
 faq:
 - q: "段階のあるマニピュレーションで、PPO が途中で止まってしまうのはなぜですか？"

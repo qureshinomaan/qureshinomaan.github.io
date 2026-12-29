@@ -34,7 +34,7 @@ code: |-
   plan.order     # どの作業を何番目にするか
   plan.joints    # それぞれの位置での関節角
 tested: "ランダムな 10 個の作業を置いた 300 通りのシミュレーションの机で、よくある方法（手先の移動が最短になる順序）と比べて、関節の動きが平均 11% 減りました。一番良い机では 37% 減り、一番悪い机では変わりませんでした。論文の価値関数による方法は <code>how=\"learned\"</code> で使え、平均 10% 減ります。衝突の確認はしません。実機ではまだ試していません。"
-ask: "https://qureshinomaan.github.io/tablework/llms.txt を読んで tablework をインストールし、jobs.json のピックアンドプレースを UR5e がどの順序で行えばよいかを、関節角と一緒に教えてください。"
+ask: "https://qureshinomaan.github.io/ja/tablework/guide.txt を読んで tablework をインストールし、jobs.json のピックアンドプレースを UR5e がどの順序で行えばよいかを、関節角と一緒に教えてください。"
 film: "動画の色は学習した価値関数で、順序もそれが決めたものです。この机は 50 万通りのランダムな机から、差が特にはっきりしているものを選びました。関節の動きは 9.1 ラジアンで、よくある方法では 16.0 ラジアンです。部屋は Stephane Agullo 氏の<a href=\"https://superspl.at/view?id=cdcec084\">ガウシアンスプラットのアパートメント</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）から切り出しました。ロボットのモデルは MuJoCo Menagerie のものです。"
 faq:
 - q: "ロボットアームはどの順序で物を取ると一番速いですか？"

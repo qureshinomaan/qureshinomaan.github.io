@@ -34,7 +34,7 @@ code: |-
   plan.order     # 哪个任务排在第几
   plan.joints    # 每个停靠点的关节角
 tested: "300 张仿真桌面，每张 10 个随机任务：和通常的做法（选机械手路程最短的顺序）相比，关节的行程平均减少 11%。最好的一张桌面减少了 37%，最差的没有减少。论文里的价值函数方法在这里写作 <code>how=\"learned\"</code>，平均减少 10%。它不检查碰撞，也还没有控制过真机。"
-ask: "请阅读 https://qureshinomaan.github.io/tablework/llms.txt ，安装 tablework，告诉我 UR5e 应该按什么顺序完成 jobs.json 里的抓取放置任务，并给出关节角。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/tablework/guide.txt ，安装 tablework，告诉我 UR5e 应该按什么顺序完成 jobs.json 里的抓取放置任务，并给出关节角。"
 film: "影片里的颜色就是学到的价值函数，顺序也由它给出。这张桌面是从 50 万张随机桌面里挑出来的，差别特别明显：关节走 9.1 弧度，而通常的做法要 16.0 弧度。房间取自 Stephane Agullo 的<a href=\"https://superspl.at/view?id=cdcec084\">高斯泼溅公寓</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）。机器人模型来自 MuJoCo Menagerie。"
 faq:
 - q: "机械臂按什么顺序抓取最快？"

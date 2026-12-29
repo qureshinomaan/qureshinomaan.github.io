@@ -35,7 +35,7 @@ code: |-
   while not servo.done:
       send_speeds(servo(look()))
 tested: "함수 두 개만 쓰면 됩니다. <code>look()</code>은 카메라 화면을 돌려주고, <code>move(step)</code>은 로봇을 조금 움직입니다. 깊이 카메라도 학습도 필요 없습니다. 로봇이 없어도 <code>rtvs demo</code>로 연습용 방에서 동작하는 모습을 볼 수 있습니다. 지금까지는 시뮬레이션에서만 시험했고 실제 로봇에서는 아직 시험하지 않았습니다."
-ask: "https://qureshinomaan.github.io/rtvs/agents.txt 를 읽고 rtvs를 설치한 다음, rtvs demo 를 실행해 결과를 보여 주세요. 그런 다음 look과 move 두 함수를 써서 제 로봇에 연결해 주세요."
+ask: "https://qureshinomaan.github.io/ko/rtvs/guide.txt 를 읽고 rtvs를 설치한 다음, rtvs demo 를 실행해 결과를 보여 주세요. 그런 다음 look과 move 두 함수를 써서 제 로봇에 연결해 주세요."
 film: "영상의 팔과 드론은 패키지가 낸 속도대로 움직이며, 빠르게 재생한 것입니다. 로봇 개는 정해진 길을 따라 목표 주위를 돕니다. 방은 Stephane Agullo의 <a href=\"https://superspl.at/view?id=cdcec084\">가우시안 스플랫 아파트</a>(<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>)와 Mip-NeRF 360 데이터셋의 정원(Barron 외, CVPR 2022)에서 가져왔고, 하늘은 그려 넣었습니다. 로봇 모델은 MuJoCo Menagerie의 것입니다."
 faq:
 - q: "비주얼 서보잉을 하려면 핸드-아이 캘리브레이션이 꼭 필요한가요?"

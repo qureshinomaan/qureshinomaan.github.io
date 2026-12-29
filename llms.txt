@@ -35,7 +35,7 @@ Each page below has a short summary, the abstract where available, questions and
 
 The same packages and papers, with complete guides:
 {% for l in site.data.languages %}{% assign start = "/" | append: l.code | append: "/" %}{% assign there = site.pages | where: "url", start | first %}{% if there %}
-- [{{ l.name }}]({{ start | absolute_url }}): {{ there.description }}
+- [{{ l.name }}]({{ start | absolute_url }}): {{ there.description }}{% assign guides = site.pages | where: "lang", l.code | where: "layout", "guide" %}{% if guides.size > 0 %} Guides as plain text:{% for g in guides %} [{{ g.package }}]({{ g.text_at | absolute_url }}){% unless forloop.last %},{% endunless %}{% endfor %}{% endif %}
 {%- endif %}{% endfor %}
 
 ## Blog

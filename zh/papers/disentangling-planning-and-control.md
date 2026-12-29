@@ -33,7 +33,7 @@ code: |-
       strike(s.start, s.direction,
              s.speed, s.through)
 tested: "在 200 张直线路径被挡住的仿真桌面上，它每次都到达目标，没有碰到任何东西，通常敲 4 下，误差 5 毫米。每次的摩擦和重量都不同，也没有人告诉它。如果不从敲击中学习，只能成功 125 次；直接朝目标敲，只成功 10 次。论文用强化学习训练控制器，这里的控制器只有两个数，当场学会。它还没有控制过真机。"
-ask: "请阅读 https://qureshinomaan.github.io/tablework/llms.txt ，安装 tablework，运行 tablework demo push 并把图片给我看。然后写好把 Push 接到我的机器人上的两个函数。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/tablework/guide.txt ，安装 tablework，运行 tablework demo push 并把图片给我看。然后写好把 Push 接到我的机器人上的两个函数。"
 film: "影片是 <code>Push</code> 在仿真桌面上的一次真实运行，机械臂的关节角是为影片另外计算的。房间取自 Stephane Agullo 的<a href=\"https://superspl.at/view?id=cdcec084\">高斯泼溅公寓</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）。机器人模型来自 MuJoCo Menagerie。"
 faq:
 - q: "机器人不抓取，怎样把物体绕过障碍推到目标？"

@@ -34,7 +34,7 @@ code: |-
   from stagepolicy import sb3
   PPO(sb3.TimeIndexedPolicy, sb3.WithTime(env))
 tested: "三个分阶段的小任务，各训练三次，每次试错一百万步：普通网络九次全部失败，把时间告诉它也没有用。<code>TimeIndexed</code> 成功了四次：盖盖子三次全部成功，套圆环成功一次。如果有一百条好的示教数据，普通网络也能学会这三个任务中的两个。"
-ask: "请阅读 https://qureshinomaan.github.io/stagepolicy/llms.txt ，安装 stagepolicy，把 TimeIndexed 接到我的训练脚本里，其他部分保持不变，然后比较两者的结果。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/stagepolicy/guide.txt ，安装 stagepolicy，把 TimeIndexed 接到我的训练脚本里，其他部分保持不变，然后比较两者的结果。"
 film: "影片里的策略是用这个工具包通过试错学会任务的。淡淡的线条表示另外两个动作头会往哪里走。房间取自 Stephane Agullo 的<a href=\"https://superspl.at/view?id=cdcec084\">高斯泼溅公寓</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）。机器人模型来自 MuJoCo Menagerie。"
 faq:
 - q: "为什么 PPO 学习多阶段操作任务时总是卡在一半？"

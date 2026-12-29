@@ -33,7 +33,7 @@ code: |-
   way = seen.between(pick, place)
   joints = Arm("franka").follow(way)
 tested: "合成した 200 本の動画で、誤差はおよそ 4 mm でした。カメラの傾きも自分で求めさせると 9 mm です。計算は 1 秒ほどで終わります。箱と円柱だけを扱う小さな再実装で、論文の方法は場面全体を描画し、手と物の動きもシミュレーションします。そちらは<a href=\"https://github.com/petrikvladimir/video_skills_learning_with_approx_physics\">著者のコード</a>をご覧ください。"
-ask: "https://qureshinomaan.github.io/tablework/llms.txt を読んで tablework をインストールし、私の動画から SAM 2 で手と箱を切り出して、私の Franka が同じ動きをするための関節角を出してください。"
+ask: "https://qureshinomaan.github.io/ja/tablework/guide.txt を読んで tablework をインストールし、私の動画から SAM 2 で手と箱を切り出して、私の Franka が同じ動きをするための関節角を出してください。"
 film: "テレビの動画は合成したものです。見てわかるように、箱の位置を 1 コマずつ求めていく様子を映しています。部屋は Stephane Agullo 氏の<a href=\"https://superspl.at/view?id=cdcec084\">ガウシアンスプラットのアパートメント</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）から切り出しました。ロボットのモデルは MuJoCo Menagerie のものです。"
 faq:
 - q: "ロボットは 1 本の動画からどうやって操作を覚えるのですか？"

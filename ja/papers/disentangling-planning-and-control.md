@@ -32,7 +32,7 @@ code: |-
       strike(s.start, s.direction,
              s.speed, s.through)
 tested: "まっすぐな道がふさがれた 200 通りのシミュレーションの机で、毎回、何にも触れずに目標へ届きました。打つ回数はおよそ 4 回、誤差は 5 mm です。摩擦と重さは毎回違い、それを教えてはいません。打った結果から学ばない場合は 125 回、目標へまっすぐ打つだけの場合は 10 回しか成功しませんでした。論文の制御器は強化学習で学習させたもので、こちらの制御器は 2 つの数だけをその場で学びます。実機ではまだ試していません。"
-ask: "https://qureshinomaan.github.io/tablework/llms.txt を読んで tablework をインストールし、tablework demo push を実行して画像を見せてください。そのあと、Push を私のロボットにつなぐ 2 つの関数を書いてください。"
+ask: "https://qureshinomaan.github.io/ja/tablework/guide.txt を読んで tablework をインストールし、tablework demo push を実行して画像を見せてください。そのあと、Push を私のロボットにつなぐ 2 つの関数を書いてください。"
 film: "動画は、シミュレーションの机での <code>Push</code> の実際の動作です。アームの関節角は動画のために別に計算しました。部屋は Stephane Agullo 氏の<a href=\"https://superspl.at/view?id=cdcec084\">ガウシアンスプラットのアパートメント</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）から切り出しました。ロボットのモデルは MuJoCo Menagerie のものです。"
 faq:
 - q: "つかまずに、障害物をよけて物を押すには？"

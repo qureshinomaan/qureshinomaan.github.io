@@ -36,7 +36,7 @@ code: |-
       v = robot(look(), "go to the red mug")
       send_speeds(v)
 tested: "이미지 모델 대신 연습용 방이 그림을 그리고 일부러 조금 망가뜨린 시험에서, 8번 모두 도착했고 오차는 보통 2 cm였습니다. 이미지 모델은 패키지에 들어 있지 않습니다. <code>rtvs pairs</code>는 녹화한 영상을 InstructPix2Pix(논문에서 쓴 모델) 학습용 이미지 쌍으로 바꾸고, <code>from_diffusers</code>는 학습한 모델을 연결합니다. 지금까지는 시뮬레이션에서만 시험했고 실제 로봇에서는 아직 시험하지 않았습니다."
-ask: "https://qureshinomaan.github.io/rtvs/agents.txt 의 5절을 읽어 주세요. 이미지 모델 역할은 당신이 합니다. 사진 now.png를 보고 빨간 머그잔에 20 cm 더 다가갔을 때의 장면을 그린 다음, rtvs possible 로 확인하고, 로봇에 무엇을 보내야 하는지 rtvs step 으로 알려 주세요."
+ask: "https://qureshinomaan.github.io/ko/rtvs/guide.txt 의 5절을 읽어 주세요. 이미지 모델 역할은 당신이 합니다. 사진 now.png를 보고 빨간 머그잔에 20 cm 더 다가갔을 때의 장면을 그린 다음, rtvs possible 로 확인하고, 로봇에 무엇을 보내야 하는지 rtvs step 으로 알려 주세요."
 film: "영상 속 “다음 장면”은 이미지 모델 대신 방 자체를 렌더링해서 조금 망가뜨린 것입니다. 방은 Stephane Agullo의 <a href=\"https://superspl.at/view?id=cdcec084\">가우시안 스플랫 아파트</a>(<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>)에서 가져왔습니다. 로봇 모델은 MuJoCo Menagerie의 것입니다."
 faq:
 - q: "제 로봇에서 Imagine2Servo를 돌리려면 어떻게 하나요?"
