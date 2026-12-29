@@ -32,7 +32,7 @@ code: |-
       goal = toward(here, there, heading)
       send_speeds(avoid(look(), goal))
 tested: "在 60 座从未见过的仿真城市里，它到达了 59 次，一次都没有撞。直线飞行每次都撞；“避开画面里移动更快的一侧”这条简单规则只到达了 29 次。<code>rtvs demo city</code> 不用无人机也能看到一次飞行。目前只在仿真中测试过：请先在仿真器里试，实飞时要有飞手随时接管。"
-ask: "请阅读 https://qureshinomaan.github.io/rtvs/agents.txt ，安装 rtvs，运行 rtvs demo city 并把影片给我看。然后写出用 Avoid 控制我的无人机的循环。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/rtvs/guide.txt ，安装 rtvs，运行 rtvs demo city 并把影片给我看。然后写出用 Avoid 控制我的无人机的循环。"
 film: "影片是 <code>Avoid</code> 在仿真城市里的一次真实运行：52 秒的飞行压缩成 12 秒，离楼始终不少于 6 米。"
 faq:
 - q: "只有一个相机，无人机怎样避开高楼？"

@@ -36,7 +36,7 @@ code: |-
   while not servo.done:
       send_speeds(servo(look()))
 tested: "你只需要写两个函数：<code>look()</code> 返回相机画面，<code>move(step)</code> 让机器人走一小步。不需要深度相机，也不需要训练。没有机器人也可以先试：<code>rtvs demo</code> 在一个练习房间里演示全过程。目前只在仿真中测试过，还没有上过真机。"
-ask: "请阅读 https://qureshinomaan.github.io/rtvs/agents.txt ，安装 rtvs，运行 rtvs demo 并把结果给我看。然后写好 look 和 move 两个函数，把它接到我的机器人上。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/rtvs/guide.txt ，安装 rtvs，运行 rtvs demo 并把结果给我看。然后写好 look 和 move 两个函数，把它接到我的机器人上。"
 film: "影片里的机械臂和无人机按工具包给出的速度运动，播放时加快了；机器狗沿固定路线绕着目标走。房间取自 Stephane Agullo 的<a href=\"https://superspl.at/view?id=cdcec084\">高斯泼溅公寓</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）和 Mip-NeRF 360 数据集的花园（Barron 等，CVPR 2022），天空是画上去的。机器人模型来自 MuJoCo Menagerie。"
 faq:
 - q: "做视觉伺服必须先做手眼标定吗？"

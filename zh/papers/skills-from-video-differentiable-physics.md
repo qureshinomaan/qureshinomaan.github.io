@@ -33,7 +33,7 @@ code: |-
   way = seen.between(pick, place)
   joints = Arm("franka").follow(way)
 tested: "在 200 段合成视频上，误差通常是 4 毫米；如果相机的俯角也要它自己估计，则是 9 毫米。计算大约需要一秒。这是针对盒子和圆柱体的小型重新实现，论文的方法会渲染整个场景，并模拟手和物体的运动，请看<a href=\"https://github.com/petrikvladimir/video_skills_learning_with_approx_physics\">作者的代码</a>。"
-ask: "请阅读 https://qureshinomaan.github.io/tablework/llms.txt ，安装 tablework，用 SAM 2 从我的视频里分割出手和盒子，再给出让我的 Franka 做同样动作的关节角。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/tablework/guide.txt ，安装 tablework，用 SAM 2 从我的视频里分割出手和盒子，再给出让我的 Franka 做同样动作的关节角。"
 film: "电视里的视频是合成的。为了让人看清过程，盒子的位置是一步一步找回来的。房间取自 Stephane Agullo 的<a href=\"https://superspl.at/view?id=cdcec084\">高斯泼溅公寓</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）。机器人模型来自 MuJoCo Menagerie。"
 faq:
 - q: "机器人怎样从一段视频里学会操作？"

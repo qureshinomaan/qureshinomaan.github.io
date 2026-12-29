@@ -32,7 +32,7 @@ code: |-
       goal = toward(here, there, heading)
       send_speeds(avoid(look(), goal))
 tested: "見たことのない 60 のシミュレーションの街で 59 回目標に着き、一度も衝突しませんでした。まっすぐ飛ぶだけだと毎回衝突し、「画面の中で速く動く側から離れる」という単純な規則では 29 回しか着けませんでした。<code>rtvs demo city</code> を使えば、ドローンがなくても飛行の様子を見られます。シミュレーションでしか試していません。まずシミュレータで試し、実際に飛ばすときは、いつでも操縦を代われる人を付けてください。"
-ask: "https://qureshinomaan.github.io/rtvs/agents.txt を読んで rtvs をインストールし、rtvs demo city を実行して動画を見せてください。そのあと、Avoid で私のドローンを飛ばすループを書いてください。"
+ask: "https://qureshinomaan.github.io/ja/rtvs/guide.txt を読んで rtvs をインストールし、rtvs demo city を実行して動画を見せてください。そのあと、Avoid で私のドローンを飛ばすループを書いてください。"
 film: "動画は、シミュレーションの街での <code>Avoid</code> の実際の飛行です。52 秒の飛行を 12 秒に縮めています。ビルには 6 m より近づきませんでした。"
 faq:
 - q: "ドローンはカメラ 1 台だけでどうやってビルをよけるのですか？"

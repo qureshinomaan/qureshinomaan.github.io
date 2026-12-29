@@ -38,7 +38,7 @@ code: |-
   # 把真实机器人的扫描变成能活动的机器人
   splatsim scan --splat point_cloud.ply --robot ur5 --deg "0 -90 90 -90 -90 0" --out my_ur5
 tested: "机器人是真的在抓：接触和摩擦由 MuJoCo 仿真，失败的尝试会被丢弃。用两个 CPU 核心，生成一条数据大约需要半分钟。扫描功能用论文里真实的 UR5 扫描和五种机器人的仿真扫描测试过。目前还没有人用这个工具包的数据训练策略并在真机上验证，论文的结果来自它自己的流程。"
-ask: "请阅读 https://qureshinomaan.github.io/splatsim/llms.txt ，安装 SplatSim，生成 10 条双臂 YAM 把苹果放到盘子上的数据（LeRobot 格式），并把预览图给我看。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/splatsim/guide.txt ，安装 SplatSim，生成 10 条双臂 YAM 把苹果放到盘子上的数据（LeRobot 格式），并把预览图给我看。"
 film: "其中四个房间取自 Stephane Agullo 的<a href=\"https://superspl.at/view?id=cdcec084\">高斯泼溅公寓</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）。"
 faq:
 - q: "SplatSim 是什么？"

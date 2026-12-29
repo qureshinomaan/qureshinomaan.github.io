@@ -35,7 +35,7 @@ code: |-
   # 동작 다섯 개를 차례로 실행
   actions = policy(obs, t)
 tested: "단계가 있는 작은 작업 세 가지를 세 번씩, 백만 스텝 동안 시행착오로 학습시켰습니다. 보통 네트워크는 아홉 번 모두 실패했고, <code>SequencedLDS</code>는 다섯 번 성공했습니다. 냄비 뚜껑 덮기 두 번, 상자를 벽 너머로 옮기기 두 번, 고리를 기둥에 끼우기 한 번입니다. 시연 데이터 백 개로 학습하면 고리 작업에서는 단연 좋았고(70%, 보통 네트워크는 12%), 밀기 작업에서는 뒤졌습니다(73%, 보통 네트워크는 100%)."
-ask: "https://qureshinomaan.github.io/stagepolicy/llms.txt 를 읽고 stagepolicy를 설치한 다음, 제 학습 스크립트에서 SequencedLDS를 시험해 주세요. 동작을 한 번에 하나씩 보내 보고 state와 scale에 무엇을 넣어야 하는지 알아내 주세요."
+ask: "https://qureshinomaan.github.io/ko/stagepolicy/guide.txt 를 읽고 stagepolicy를 설치한 다음, 제 학습 스크립트에서 SequencedLDS를 시험해 주세요. 동작을 한 번에 하나씩 보내 보고 state와 scale에 무엇을 넣어야 하는지 알아내 주세요."
 film: "영상의 정책은 이 패키지로 시행착오를 거쳐 작업을 배웠고, 새로운 출발 상태에서 93% 성공합니다. 작은 빛들은 손과 같은 규칙을 더 천천히 따릅니다. 방은 Stephane Agullo의 <a href=\"https://superspl.at/view?id=cdcec084\">가우시안 스플랫 아파트</a>(<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>)에서 가져왔습니다. 로봇 모델은 MuJoCo Menagerie의 것입니다."
 faq:
 - q: "순차 선형 동역학 시스템으로 이루어진 정책이란 무엇인가요?"

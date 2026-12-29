@@ -36,7 +36,7 @@ code: |-
       v = robot(look(), "go to the red mug")
       send_speeds(v)
 tested: "画像モデルの代わりに練習用の部屋が絵を描き、わざと少し崩したテストでは、8 回とも到達し、誤差はおよそ 2 cm でした。画像モデルはパッケージに入っていません。<code>rtvs pairs</code> は録画から InstructPix2Pix（論文で使ったモデル）の学習用画像ペアを作り、<code>from_diffusers</code> は学習済みモデルをつなぎます。いまのところシミュレーションでのみ試しており、実機ではまだ試していません。"
-ask: "https://qureshinomaan.github.io/rtvs/agents.txt の第 5 節を読んでください。画像モデルの役はあなたです。写真 now.png を見て、赤いマグカップに 20 cm 近づいたときの眺めを描き、rtvs possible で確かめ、ロボットに何を送ればよいかを rtvs step で教えてください。"
+ask: "https://qureshinomaan.github.io/ja/rtvs/guide.txt の第 5 節を読んでください。画像モデルの役はあなたです。写真 now.png を見て、赤いマグカップに 20 cm 近づいたときの眺めを描き、rtvs possible で確かめ、ロボットに何を送ればよいかを rtvs step で教えてください。"
 film: "動画の「次の眺め」は、画像モデルの代わりに部屋そのものを描画し、少し崩したものです。部屋は Stephane Agullo 氏の<a href=\"https://superspl.at/view?id=cdcec084\">ガウシアンスプラットのアパートメント</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）から切り出しました。ロボットのモデルは MuJoCo Menagerie のものです。"
 faq:
 - q: "自分のロボットで Imagine2Servo を動かすには？"

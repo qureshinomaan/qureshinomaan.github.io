@@ -36,7 +36,7 @@ code: |-
       v = robot(look(), "go to the red mug")
       send_speeds(v)
 tested: "测试时由练习房间代替图像模型画图，并故意把画面弄差一点：8 次全部到达，误差通常是 2 厘米。工具包不带图像模型。<code>rtvs pairs</code> 可以把你的录像变成训练 InstructPix2Pix（论文使用的模型）的图像对，<code>from_diffusers</code> 可以把训练好的模型接进来。目前只在仿真中测试过，还没有上过真机。"
-ask: "请阅读 https://qureshinomaan.github.io/rtvs/agents.txt 的第 5 节。由你来当图像模型：拿到画面 now.png，画出离红色杯子再近 20 厘米时看到的样子，用 rtvs possible 检查，再用 rtvs step 告诉我该给机器人发什么指令。"
+ask: "请阅读 https://qureshinomaan.github.io/zh/rtvs/guide.txt 的第 5 节。由你来当图像模型：拿到画面 now.png，画出离红色杯子再近 20 厘米时看到的样子，用 rtvs possible 检查，再用 rtvs step 告诉我该给机器人发什么指令。"
 film: "影片里的“下一张画面”由房间本身渲染，并稍微弄差，用来代替图像模型。房间取自 Stephane Agullo 的<a href=\"https://superspl.at/view?id=cdcec084\">高斯泼溅公寓</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）。机器人模型来自 MuJoCo Menagerie。"
 faq:
 - q: "怎样在自己的机器人上运行 Imagine2Servo？"

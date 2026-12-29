@@ -32,7 +32,7 @@ code: |-
       goal = toward(here, there, heading)
       send_speeds(avoid(look(), goal))
 tested: "한 번도 본 적 없는 시뮬레이션 도시 60곳에서 59번 도착했고 한 번도 부딪히지 않았습니다. 곧장 날면 매번 부딪혔고, 화면에서 더 빨리 움직이는 쪽을 피한다는 단순한 규칙으로는 29번만 도착했습니다. <code>rtvs demo city</code>를 쓰면 드론 없이도 비행을 볼 수 있습니다. 시뮬레이션에서만 시험했습니다. 먼저 시뮬레이터에서 해 보고, 실제로 날릴 때는 언제든 조종을 넘겨받을 사람을 두세요."
-ask: "https://qureshinomaan.github.io/rtvs/agents.txt 를 읽고 rtvs를 설치한 다음, rtvs demo city 를 실행해 영상을 보여 주세요. 그런 다음 Avoid로 제 드론을 날리는 반복문을 써 주세요."
+ask: "https://qureshinomaan.github.io/ko/rtvs/guide.txt 를 읽고 rtvs를 설치한 다음, rtvs demo city 를 실행해 영상을 보여 주세요. 그런 다음 Avoid로 제 드론을 날리는 반복문을 써 주세요."
 film: "영상은 시뮬레이션 도시에서 <code>Avoid</code>가 실제로 비행한 모습입니다. 52초 비행을 12초로 줄였고, 빌딩에 6 m보다 가까이 간 적이 없습니다."
 faq:
 - q: "드론이 카메라 한 대만으로 어떻게 빌딩을 피하나요?"

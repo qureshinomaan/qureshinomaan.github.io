@@ -37,7 +37,7 @@ code: |-
   # 実機のスキャンを、動かせるロボットに変える
   splatsim scan --splat point_cloud.ply --robot ur5 --deg "0 -90 90 -90 -90 0" --out my_ur5
 tested: "ロボットは本当につかんでいます。接触と摩擦は MuJoCo が計算し、失敗した試行は捨てられます。CPU 2 コアで 1 エピソードにおよそ 30 秒かかります。スキャン機能は、論文で使った UR5 の実スキャンと、5 種類のロボットのシミュレーションによるスキャンで試しました。このツールキットのデータで方策を学習し、実機で試した人はまだいません。論文の結果は論文独自の手順で得たものです。"
-ask: "https://qureshinomaan.github.io/splatsim/llms.txt を読んで SplatSim をインストールし、双腕 YAM がリンゴを皿に置くデータを LeRobot 形式で 10 エピソード作って、プレビュー画像を見せてください。"
+ask: "https://qureshinomaan.github.io/ja/splatsim/guide.txt を読んで SplatSim をインストールし、双腕 YAM がリンゴを皿に置くデータを LeRobot 形式で 10 エピソード作って、プレビュー画像を見せてください。"
 film: "部屋のうち 4 つは Stephane Agullo 氏の<a href=\"https://superspl.at/view?id=cdcec084\">ガウシアンスプラットのアパートメント</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）から切り出しました。"
 faq:
 - q: "SplatSim とは何ですか？"

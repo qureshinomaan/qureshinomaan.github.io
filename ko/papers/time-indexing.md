@@ -33,7 +33,7 @@ code: |-
   from stagepolicy import sb3
   PPO(sb3.TimeIndexedPolicy, sb3.WithTime(env))
 tested: "단계가 있는 작은 작업 세 가지를 세 번씩, 백만 스텝 동안 시행착오로 학습시켰습니다. 보통 네트워크는 아홉 번 모두 실패했고, 시간을 알려 주어도 마찬가지였습니다. <code>TimeIndexed</code>는 네 번 성공했습니다. 냄비 뚜껑 덮기는 세 번 모두, 고리를 기둥에 끼우기는 한 번입니다. 좋은 시연 데이터가 백 개 있으면 보통 네트워크도 세 작업 중 두 가지를 배웁니다."
-ask: "https://qureshinomaan.github.io/stagepolicy/llms.txt 를 읽고 stagepolicy를 설치한 다음, 제 학습 스크립트에 TimeIndexed를 넣어 주세요. 나머지는 그대로 두고 두 결과를 비교해 주세요."
+ask: "https://qureshinomaan.github.io/ko/stagepolicy/guide.txt 를 읽고 stagepolicy를 설치한 다음, 제 학습 스크립트에 TimeIndexed를 넣어 주세요. 나머지는 그대로 두고 두 결과를 비교해 주세요."
 film: "영상의 정책은 이 패키지로 시행착오를 거쳐 작업을 배웠습니다. 옅은 선은 다른 두 헤드라면 어디로 갔을지를 보여 줍니다. 방은 Stephane Agullo의 <a href=\"https://superspl.at/view?id=cdcec084\">가우시안 스플랫 아파트</a>(<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>)에서 가져왔습니다. 로봇 모델은 MuJoCo Menagerie의 것입니다."
 faq:
 - q: "단계가 여러 개인 매니퓰레이션 작업에서 PPO가 왜 중간에 막히나요?"

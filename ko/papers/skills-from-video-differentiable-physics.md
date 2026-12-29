@@ -33,7 +33,7 @@ code: |-
   way = seen.between(pick, place)
   joints = Arm("franka").follow(way)
 tested: "합성 영상 200개에서 오차는 보통 4 mm였고, 카메라가 얼마나 기울었는지도 스스로 알아내야 할 때는 9 mm였습니다. 계산은 1초쯤 걸립니다. 상자와 원기둥만 다루는 작은 재구현이며, 논문의 방법은 장면 전체를 렌더링하고 손과 물체의 움직임도 시뮬레이션합니다. 그 방법이 필요하면 <a href=\"https://github.com/petrikvladimir/video_skills_learning_with_approx_physics\">저자들의 코드</a>를 보세요."
-ask: "https://qureshinomaan.github.io/tablework/llms.txt 를 읽고 tablework를 설치한 다음, SAM 2로 제 영상에서 손과 상자를 분리하고, 제 Franka가 같은 동작을 하는 관절 각도를 알려 주세요."
+ask: "https://qureshinomaan.github.io/ko/tablework/guide.txt 를 읽고 tablework를 설치한 다음, SAM 2로 제 영상에서 손과 상자를 분리하고, 제 Franka가 같은 동작을 하는 관절 각도를 알려 주세요."
 film: "텔레비전 속 영상은 합성한 것이고, 과정을 볼 수 있도록 상자의 위치를 한 단계씩 찾아가는 모습을 담았습니다. 방은 Stephane Agullo의 <a href=\"https://superspl.at/view?id=cdcec084\">가우시안 스플랫 아파트</a>(<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>)에서 가져왔습니다. 로봇 모델은 MuJoCo Menagerie의 것입니다."
 faq:
 - q: "로봇이 영상 하나로 어떻게 조작을 배우나요?"

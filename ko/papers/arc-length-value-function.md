@@ -34,7 +34,7 @@ code: |-
   plan.order     # 어떤 작업을 몇 번째에 할지
   plan.joints    # 멈추는 자리마다의 관절 각도
 tested: "무작위 작업 10개가 놓인 시뮬레이션 탁자 300개에서, 흔한 방법(손끝의 이동이 가장 짧은 순서)보다 관절이 움직이는 양이 평균 11% 줄었습니다. 가장 좋은 탁자는 37% 줄었고, 가장 나쁜 탁자는 줄지 않았습니다. 논문의 가치 함수 방법은 <code>how=\"learned\"</code>로 쓸 수 있고 평균 10% 줄어듭니다. 충돌은 검사하지 않으며, 실제 로봇에서는 아직 시험하지 않았습니다."
-ask: "https://qureshinomaan.github.io/tablework/llms.txt 를 읽고 tablework를 설치한 다음, UR5e가 jobs.json의 픽 앤 플레이스 작업을 어떤 순서로 해야 하는지 관절 각도와 함께 알려 주세요."
+ask: "https://qureshinomaan.github.io/ko/tablework/guide.txt 를 읽고 tablework를 설치한 다음, UR5e가 jobs.json의 픽 앤 플레이스 작업을 어떤 순서로 해야 하는지 관절 각도와 함께 알려 주세요."
 film: "영상의 색은 학습한 가치 함수이고, 순서도 그것이 정했습니다. 이 탁자는 무작위 탁자 50만 개 가운데 차이가 특히 뚜렷한 것을 골랐습니다. 관절이 9.1 라디안만 움직이며, 흔한 방법으로는 16.0 라디안입니다. 방은 Stephane Agullo의 <a href=\"https://superspl.at/view?id=cdcec084\">가우시안 스플랫 아파트</a>(<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>)에서 가져왔습니다. 로봇 모델은 MuJoCo Menagerie의 것입니다."
 faq:
 - q: "로봇 팔은 어떤 순서로 집어야 가장 빠른가요?"

@@ -35,7 +35,7 @@ code: |-
   while not servo.done:
       send_speeds(servo(look()))
 tested: "書くのは 2 つの関数だけです。<code>look()</code> はカメラの画像を返し、<code>move(step)</code> はロボットを少しだけ動かします。深度カメラも学習も要りません。ロボットがなくても、<code>rtvs demo</code> で練習用の部屋での動作を見られます。いまのところシミュレーションでのみ試しており、実機ではまだ試していません。"
-ask: "https://qureshinomaan.github.io/rtvs/agents.txt を読んで rtvs をインストールし、rtvs demo を実行して結果を見せてください。そのあと、look と move の 2 つの関数を書いて、私のロボットにつないでください。"
+ask: "https://qureshinomaan.github.io/ja/rtvs/guide.txt を読んで rtvs をインストールし、rtvs demo を実行して結果を見せてください。そのあと、look と move の 2 つの関数を書いて、私のロボットにつないでください。"
 film: "動画のアームとドローンは、パッケージが出した速度のとおりに動いています（早送り）。ロボット犬は決まった道を通って目標のまわりを回ります。部屋は Stephane Agullo 氏の<a href=\"https://superspl.at/view?id=cdcec084\">ガウシアンスプラットのアパートメント</a>（<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>）と、Mip-NeRF 360 データセットの庭（Barron ら、CVPR 2022）から切り出し、空は描き足しました。ロボットのモデルは MuJoCo Menagerie のものです。"
 faq:
 - q: "ビジュアルサーボの前に、ハンドアイキャリブレーションは必要ですか？"

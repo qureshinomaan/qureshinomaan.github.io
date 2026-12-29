@@ -32,7 +32,7 @@ code: |-
       strike(s.start, s.direction,
              s.speed, s.through)
 tested: "곧은 길이 막힌 시뮬레이션 탁자 200개에서 매번 아무것도 건드리지 않고 목표에 도착했습니다. 보통 네 번 쳤고 오차는 5 mm였습니다. 마찰과 무게는 매번 달랐고 알려 주지도 않았습니다. 친 결과에서 배우지 않으면 125번, 목표를 향해 곧장 치기만 하면 10번만 성공했습니다. 논문은 제어기를 강화학습으로 학습시켰고, 여기 있는 제어기는 숫자 두 개를 그 자리에서 배웁니다. 실제 로봇에서는 아직 시험하지 않았습니다."
-ask: "https://qureshinomaan.github.io/tablework/llms.txt 를 읽고 tablework를 설치한 다음, tablework demo push 를 실행해 그림을 보여 주세요. 그런 다음 Push를 제 로봇에 연결하는 함수 두 개를 써 주세요."
+ask: "https://qureshinomaan.github.io/ko/tablework/guide.txt 를 읽고 tablework를 설치한 다음, tablework demo push 를 실행해 그림을 보여 주세요. 그런 다음 Push를 제 로봇에 연결하는 함수 두 개를 써 주세요."
 film: "영상은 시뮬레이션 탁자에서 <code>Push</code>가 실제로 동작한 모습입니다. 팔의 관절 각도는 영상을 위해 따로 계산했습니다. 방은 Stephane Agullo의 <a href=\"https://superspl.at/view?id=cdcec084\">가우시안 스플랫 아파트</a>(<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>)에서 가져왔습니다. 로봇 모델은 MuJoCo Menagerie의 것입니다."
 faq:
 - q: "로봇이 물건을 잡지 않고 장애물을 피해 밀려면 어떻게 하나요?"
