@@ -1,0 +1,89 @@
+# The words around the text, for the pages in other languages. English stands in the templates.
+zh:
+  skip: 跳到正文
+  theme: 切换浅色和深色模式
+  language: 语言
+  close: 关闭
+  updated: 最后更新于
+  month: "%Y 年 %-m 月"
+  copy: 复制
+  copied: 已复制
+  papers: 论文
+  packages: 工具包
+  paper: 论文
+  visual: 交互演示
+  package: 工具包
+  code: 代码
+  project: 项目主页
+  videos: 视频
+  video: 视频
+  cite: 引用
+  short: 简介
+  mirror: "依赖包从清华大学的 PyPI 镜像下载，国内更快。人在国外时去掉 <code>-i …/simple</code> 即可。"
+  ask: 也可以把这段话直接交给你的 AI 编程助手：
+  guide: 完整使用指南
+  faq: 常见问题
+  howcite: 如何引用
+  equal: "* 表示同等贡献。"
+  more: 摘要、交互演示和论文细节见英文页面
+  after: 对应论文：
+  text: 纯文本版（适合交给 AI 助手）
+  translated: "本页由 AI 从英文翻译，如有出入以英文版为准。发现错误，欢迎<a href=\"mailto:nqafzal@gmail.com\">来信指正</a>。"
+ja:
+  skip: 本文へ移動
+  theme: ライトモードとダークモードを切り替える
+  language: 言語
+  close: 閉じる
+  updated: 最終更新
+  month: "%Y年%-m月"
+  copy: コピー
+  copied: コピーしました
+  papers: 論文
+  packages: パッケージ
+  paper: 論文
+  visual: デモを動かす
+  package: パッケージ
+  code: コード
+  project: プロジェクトページ
+  videos: 動画
+  video: 動画
+  cite: 引用
+  short: 概要
+  ask: 次の文をそのままコーディングエージェントに渡すこともできます。
+  guide: 使い方ガイド（全文）
+  faq: よくある質問
+  howcite: 引用方法
+  equal: "* は同等の貢献を表します。"
+  more: アブストラクト、動かせるデモ、論文の詳細は英語版のページへ
+  after: もとの論文：
+  text: テキスト版（AI エージェント向け）
+  translated: "このページは英語版を AI で翻訳したものです。内容に違いがある場合は英語版が正となります。誤りにお気づきの際は<a href=\"mailto:nqafzal@gmail.com\">メールでお知らせください</a>。"
+ko:
+  skip: 본문으로 건너뛰기
+  theme: 밝은 모드와 어두운 모드 전환
+  language: 언어
+  close: 닫기
+  updated: 마지막 업데이트
+  month: "%Y년 %-m월"
+  copy: 복사
+  copied: 복사됨
+  papers: 논문
+  packages: 패키지
+  paper: 논문
+  visual: 데모 직접 해 보기
+  package: 패키지
+  code: 코드
+  project: 프로젝트 페이지
+  videos: 영상
+  video: 영상
+  cite: 인용
+  short: 요약
+  ask: 다음 문장을 그대로 코딩 에이전트에 붙여 넣어도 됩니다.
+  guide: 전체 사용 가이드
+  faq: 자주 묻는 질문
+  howcite: 인용 방법
+  equal: "* 는 동등한 기여를 뜻합니다."
+  more: 초록, 직접 움직여 보는 데모, 논문 세부 내용은 영어 페이지에서
+  after: "바탕이 된 논문:"
+  text: 텍스트 버전 (AI 에이전트용)
+  translated: "이 페이지는 영어판을 AI로 번역한 것입니다. 내용이 다르면 영어판을 기준으로 합니다. 잘못된 곳을 발견하시면 <a href=\"mailto:nqafzal@gmail.com\">이메일로 알려 주세요</a>."

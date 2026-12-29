@@ -2,10 +2,10 @@
 {%- assign media = '/rtvs/media/' | relative_url -%}
 {%- assign paper = site.papers | where: "short", "RTVS" | first -%}
 <figure class="cubes trio{% if include.small %} is-small{% endif %}{% if include.top %} is-top{% endif %}">
-    <a class="cubes-film" href="{% if include.top %}#visual{% else %}{{ paper.url | relative_url }}{% endif %}" aria-label="{% if include.top %}Fly the camera yourself, further down{% else %}RTVS: visual servoing from optical flow{% endif %}">
+    <a class="cubes-film" href="{% if page.lang %}#package{% elsif include.top %}#visual{% else %}{{ paper.url | relative_url }}{% endif %}" aria-label="{% if page.lang %}{{ page.use_title }}{% elsif include.top %}Fly the camera yourself, further down{% else %}RTVS: visual servoing from optical flow{% endif %}">
         <span class="cubes-shade" aria-hidden="true"><span></span></span>
         <span class="cubes-cut">
-            <picture><source media="(max-width: 640px)" srcset="{{ media }}cubes-stack.jpg" width="900" height="1480"><img src="{{ media }}cubes-row.jpg" width="1800" height="752" {% if include.top %}fetchpriority="high"{% else %}loading="lazy"{% endif %} alt="Three cube-shaped rooms at dusk. Calibrate: a robot arm in a living room makes a small move while its camera throws one colour onto the wall. Flow: a robot dog on a terrace lights a sofa in the colours of optical flow. Servo: a drone in a garden flies towards a golden frame"></picture>
+            <picture><source media="(max-width: 640px)" srcset="{{ media }}cubes-stack.jpg" width="900" height="1480"><img src="{{ media }}cubes-row.jpg" width="1800" height="752" {% if include.top %}fetchpriority="high"{% else %}loading="lazy"{% endif %} alt="{% if page.alt %}{{ page.alt | escape }}{% else %}Three cube-shaped rooms at dusk. Calibrate: a robot arm in a living room makes a small move while its camera throws one colour onto the wall. Flow: a robot dog on a terrace lights a sofa in the colours of optical flow. Servo: a drone in a garden flies towards a golden frame{% endif %}"></picture>
             <video muted loop playsinline preload="none" data-autoplay aria-hidden="true" tabindex="-1"><source media="(min-width: 641px)" src="{{ media }}cubes-row.mp4" type="video/mp4"><source media="(max-width: 640px)" src="{{ media }}cubes-stack.mp4" type="video/mp4"></video>
         </span>
     </a>

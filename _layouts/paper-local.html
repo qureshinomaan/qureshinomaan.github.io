@@ -1,0 +1,64 @@
+---
+layout: default
+---
+{%- comment -%} A paper in another language: what it does, how to use it, questions, how to cite. Everything that is the same in all languages comes from the English page. {%- endcomment -%}
+{%- assign p = site.papers | where: "slug", page.paper | first -%}
+{%- assign t = site.data.ui[page.lang] -%}
+{%- for x in site.data.packages -%}{%- if x.papers contains page.paper -%}{%- assign k = x -%}{%- endif -%}{%- endfor -%}
+{%- assign home = "/" | append: page.lang | append: "/" -%}
+{%- assign guide = home | append: k.name | append: "/" -%}
+<article class="paper local">
+  {% if page.paper == "rtvs" %}{% include rtvs-cubes.html top=true %}{% elsif page.paper == "splatsim" %}<div class="local-row">{% include cubes.html small=true label=page.title credit=page.film %}</div>{% endif %}
+  {% if p.cube %}<div class="paper-top">{% endif %}
+  <header class="paper-head">
+    <p class="breadcrumb"><a href="{{ home | relative_url }}">Nomaan Qureshi</a> <span aria-hidden="true">/</span> <a href="{{ home | append: '#papers' | relative_url }}">{{ t.papers }}</a></p>
+    <p class="pub-venue"><span class="badge">{{ p.venue_short | default: p.year }}</span>{% if p.note %}<span class="badge badge-accent">{{ p.note }}</span>{% endif %}</p>
+    <h1>{{ page.breaks | default: page.title | replace: "|", "<wbr>" }}</h1>
+    <p class="original" lang="en">{{ p.title }}</p>
+    <p class="authors" lang="en">{{ p.authors | join: ", " | replace: 'M Nomaan Qureshi', '<strong class="me">M Nomaan Qureshi</strong>' }}</p>
+    <p class="pub-links">
+      <a class="pill" href="#package">{{ t.package }}</a>
+      <a class="pill pill-accent" href="{{ p.url | relative_url }}{% if page.paper == 'splatsim' %}#3d{% else %}#sim{% endif %}" hreflang="en">{{ t.visual }}</a>
+      <a class="tlink" href="{{ p.paper_link }}">{{ t.paper }}</a>
+      {% if p.pdf_link %}<a class="tlink" href="{{ p.pdf_link }}">PDF</a>{% endif %}
+      {% if p.code_link %}<a class="tlink" href="{{ p.code_link }}">{{ t.code }}</a>{% endif %}
+      {% if p.video_link %}<a class="tlink" href="{{ p.video_link }}">{{ t.video }}</a>{% endif %}
+      <a class="tlink" href="#cite">{{ t.cite }}</a>
+    </p>
+  </header>
+  {% if p.cube %}{% include cube.html p=p %}</div>{% endif %}
+
+  <h2 id="in-short">{{ t.short }}</h2>
+  <p class="lede">{{ page.description }}</p>
+
+  <h2 id="package">{{ page.use_title }}</h2>
+  <p>{{ page.text }}</p>
+  <div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-get">{{ t.copy }}</button><pre class="wrap"><code id="code-get">{% include install.html k=k %}</code></pre></div>
+  {% if t.mirror %}<p class="fine">{{ t.mirror }}</p>{% endif %}
+  <div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-pkg">{{ t.copy }}</button><pre><code id="code-pkg">{{ page.code | strip | escape }}</code></pre></div>
+  <p>{{ page.tested }}</p>
+  <p class="ask">{{ t.ask }}</p>
+  <div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-ask">{{ t.copy }}</button><pre class="wrap"><code id="code-ask">{{ page.ask | strip | escape }}</code></pre></div>
+  <p class="local-next"><a class="pill" href="{{ guide | relative_url }}">{{ k.name }}：{{ t.guide }}</a></p>
+  {% unless page.paper == "splatsim" %}<p class="fine">{{ page.film }}</p>{% endunless %}
+
+  <h2 id="questions">{{ t.faq }}</h2>
+  <dl class="faq">
+    {% for item in page.faq %}
+    <dt>{{ item.q }}</dt>
+    <dd>{{ item.a }}</dd>
+    {% endfor %}
+  </dl>
+
+  <h2 id="cite">{{ t.howcite }}</h2>
+  <div class="cite-box">
+    <button class="pill copy-btn" type="button" data-copy="bibtex">{{ t.copy }}</button>
+    <pre><code id="bibtex">{{ p.bibtex | escape }}</code></pre>
+  </div>
+  {% assign joined = p.authors | join: "" %}{% if joined contains "*" %}<p class="fine">{{ t.equal }}</p>{% endif %}
+  <p class="local-next"><a class="pill pill-plain" href="{{ p.url | relative_url }}" hreflang="en">{{ t.more }}</a></p>
+  <p class="fine translated">{{ t.translated }}</p>
+</article>
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "SoftwareSourceCode", "@id": "{{ page.url | absolute_url }}#package", "name": {{ k.name | jsonify }}, "description": {{ page.text | strip_html | jsonify }}, "inLanguage": "{{ page.lang }}", "programmingLanguage": "Python", "license": "https://spdx.org/licenses/MIT.html", "url": "{{ page.url | absolute_url }}#package", {% if k.repo %}"codeRepository": "{{ k.repo }}", {% endif %}"citation": { "@id": "{{ p.url | absolute_url }}#article" } }
+</script>

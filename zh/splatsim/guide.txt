@@ -1,0 +1,206 @@
+# SplatSim，简单易用版
+
+> 用 3D 高斯泼溅做出照片般逼真的机器人仿真和训练数据（real2sim、sim2real）。任何电脑都能运行：不需要 GPU，不需要显示器，也不用配置仿真器。作者：M. Nomaan Qureshi，来自论文 "SplatSim: Zero-Shot Sim2Real Transfer of RGB Manipulation Policies Using Gaussian Splatting"（ICRA 2025）。
+
+你可以：给机器人摆好姿态并拍照，录下它做任务的视频，生成 LeRobot 数据集，把真实机器人的高斯泼溅扫描变成能活动的机器人，或者从原始扫描直接得到数据集。
+
+## 1. 安装（只需一次，不到一分钟）
+
+```
+pip install -i https://pypi.tuna.tsinghua.edu.cn/simple https://qureshinomaan.github.io/splatsim/splatsim_easy-0.1.0-py3-none-any.whl
+splatsim check
+```
+
+依赖包从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`splatsim check` 的最后一行有 `"ok": true`。需要 Python 3.10 或更新版本。如果找不到 `splatsim` 命令，用 `python -m splatsim_easy`。
+
+## 2. 复制一条，改成你需要的
+
+给机器人拍一张某个姿态的照片（1 秒）：
+
+```
+splatsim image --robot franka --deg "0 -20 0 -135 0 115 45" --grip 1 --objects apple,plate --out franka.png
+```
+
+录下机器人做任务的视频（20 秒）：
+
+```
+splatsim video --robot yam --task "put the apple on the plate" --out yam.mp4
+```
+
+训练数据，LeRobot v3.0 格式（每条半分钟）：
+
+```
+splatsim data --robot yam --task "put the apple on the plate" --episodes 10 --out my_data
+```
+
+把你自己对真实机器人的高斯泼溅扫描变成能活动的机器人（半分钟）：
+
+```
+splatsim scan --splat point_cloud.ply --robot ur5 --deg "0 -90 90 -90 -90 0" --out my_ur5
+splatsim image --robot my_ur5 --deg "20 -80 100 -110 -90 0" --out moved.png
+```
+
+输入原始扫描，输出数据集（测试版）：
+
+```
+splatsim auto --splat point_cloud.ply --robot ur5 --task "put the apple on the plate" --episodes 10 --out my_data
+```
+
+其他任何机器人，只要有 URDF 或 MuJoCo 文件，不需要扫描：
+
+```
+splatsim model --file my_robot.urdf --out my_robot
+splatsim image --robot my_robot --out my_robot.png
+```
+
+以上时间在两个空闲的 CPU 核心上测得。核心越多越快。
+
+## 3. 看懂回答
+
+每条命令打印的最后一行都是 JSON。
+
+- `"ok": true`：成功了。`file`、`folder` 或 `robot` 说明结果在哪里。
+- `"ok": false`：什么都没有生成。`error` 说明要改什么。改好再运行一次。
+- `"warning"`：成功了，但有些地方看起来奇怪，例如机器人不在画面里。
+
+然后先看一眼图片（`file`、`picture` 或 `preview`），再告诉别人成功了。
+
+## 机器人
+
+| 名称 | 是什么 | 关节数 | 相机 |
+| --- | --- | --- | --- |
+| `ur5` | UR5 + Robotiq 2F-85，SplatSim 论文中的真实扫描 | 6 | `front`, `top`, `wrist` |
+| `franka` | Franka Panda，带 Franka Hand | 7 | `front`, `top`, `wrist` |
+| `yam` | 两台 I2RT YAM 机械臂，相距 0.61 米：I2RT 官方工作站，一个俯视和两个腕部 D405 相机 | 12 | `top`, `left_wrist`, `right_wrist`, `view` |
+| `aloha` | ALOHA 2，两台 ViperX 机械臂，带有自己的俯视、低位和腕部相机 | 12 | `top`, `low`, `left_wrist`, `right_wrist`, `view` |
+| `so101` | SO-101，LeRobot 常用的机械臂 | 5 | `front`, `top`, `wrist` |
+
+`--deg` 的关节顺序，以及初始姿态：
+
+- `ur5`：shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3
+  - 初始姿态：`"0 -90 90 -90 -90 0"`
+- `franka`：joint1, joint2, joint3, joint4, joint5, joint6, joint7
+  - 初始姿态：`"0 -20.1 0 -134.6 0 114.6 45"`
+- `yam`：left_joint1, left_joint2, left_joint3, left_joint4, left_joint5, left_joint6, right_joint1, right_joint2, right_joint3, right_joint4, right_joint5, right_joint6
+  - 初始姿态：`"0 60.2 65.9 -54.4 0 0 0 60.2 65.9 -54.4 0 0"`
+- `aloha`：left/waist, left/shoulder, left/elbow, left/forearm_roll, left/wrist_angle, left/wrist_rotate, right/waist, right/shoulder, right/elbow, right/forearm_roll, right/wrist_angle, right/wrist_rotate
+  - 初始姿态：`"0 -55 66.5 0 51.6 0 0 -55 66.5 0 51.6 0"`
+- `so101`：shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll
+  - 初始姿态：`"0 -51.6 51.6 51.6 0"`
+
+不写 `--deg` 就是初始姿态。
+
+`--grip`：0 是闭合，1 是张开。`yam` 和 `aloha` 需要 12 个角度，先左臂后右臂，也可以给两个夹爪数值，例如 `--grip "1 0"`。
+
+`--camera NAME` 选择相机，`--camera all` 显示全部相机。不写时，`yam` 和 `aloha` 用 `view`，其他用 `front`。`yam` 的 `top`、`left_wrist` 和 `right_wrist` 相机位于 I2RT 为其工作站公布的位置，`aloha` 使用 ALOHA 2 的位置。`front`、`view` 和其他相机是我们设定的。
+
+## 任务
+
+有四种物体：`apple`、`banana`、`block`、`plate`（苹果、香蕉、方块、盘子）。任务用关于它们的简单英文句子描述，其他写法不起作用：
+
+- `put the apple on the plate`（把苹果放到盘子上）
+- `pick up the banana`（拿起香蕉）
+- `stack the apple on the block`（把苹果叠到方块上）
+- `put the apple on the plate, then put the banana on the plate`（先把苹果放到盘子上，再把香蕉放到盘子上）
+
+机器人是真的在抓：接触和摩擦由 MuJoCo 仿真。失败的尝试会被丢弃，所以数据集里只有成功的。回答中的 `attempts` 是全部尝试次数。往小方块上叠东西常常要试好几次。
+
+## 数据集
+
+生成的文件夹是 LeRobot v3.0 数据集，用 LeRobot 0.7.1 测试过：
+
+```python
+from lerobot.datasets.lerobot_dataset import LeRobotDataset
+ds = LeRobotDataset("local/my_data", root="my_data")
+```
+
+- 每条数据开始时，物体都在新的位置。`--seed 1` 和 `--seed 0` 的位置不同。
+- 相机：`ur5` 为 front、top、wrist；`franka` 为 front、top、wrist；`yam` 为 top、left_wrist、right_wrist；`aloha` 为 top、low、left_wrist、right_wrist；`so101` 为 front、top、wrist。用 `--cameras top,view` 选择其他相机。
+- `observation.state` 和 `action` 是以弧度为单位的关节角，后面是夹爪，从 0（闭合）到 1（张开），按机械臂依次排列。`action` 是电机下一步要去的位置。
+- 视频为 640x360，15 fps。用 `--size` 和 `--fps` 修改。
+- `preview.png` 展示前几条数据。`meta/splatsim.json` 里有相机位姿、物体位置和单位。
+
+## 扫描真实机器人
+
+1. 给机器人摆好姿态，记下关节角，从各个方向拍一到两分钟的视频。周围不要放别的东西。
+2. 像平常一样训练 3D 高斯泼溅。你需要 `point_cloud/iteration_30000/` 里的 `point_cloud.ply`。
+3. 运行 `splatsim scan`。比例、位置和朝向都没有关系：它会自己找到桌面和机器人，给每个高斯点标上所属的连杆（与机器人模型做 KNN），并把机器人从背景中移除。
+4. 看一眼新文件夹里的 `check.png`。回答中的 `match` 说明机器人对得有多准：高于 0.85 就很好。图片里，机器人的任何部分都不应该撕裂或残留在原处。
+
+知道关节角就用 `--deg` 给出，不给就由它估计。估计功能是测试版：需要一分钟或更久，适用于 `ur5`、`franka` 和 `yam`；`aloha` 和 `so101` 必须给出角度。如果匹配度太低（给了角度时低于 0.70，没给时低于 0.87），命令会停下来并说明，不会乱猜。
+
+`splatsim auto` 做同样的事，然后生成数据集。它还会把能活动的机器人留在旁边的文件夹里，`--out my_data` 时就是 `my_data_robot`。
+
+有些东西扫描看不出来。圆形底座转动时外观不变，所以估计出的第一个角度可能不同，而画面仍然是对的。`aloha` 的两条手臂长得一样，请检查左右有没有弄反。
+
+如果你的机器人不在上面的表里，给出它的模型文件：`--robot my_robot.urdf`。这样就可以摆姿态和拍照。抓取放置任务只支持上面五种机器人。
+
+`splatsim model` 和 `--robot` 接受 `.urdf` 或 MuJoCo 的 `.xml`，网格文件要放在旁边。如果是 MuJoCo 文件夹，请用机器人自己的文件，例如 `panda.xml`，不要用 `scene.xml`。`--deg` 按命令打印出来的顺序给出机械臂的关节角；末尾的夹爪关节可以省略。这样的机器人有 `front` 和 `top` 相机，没有 `--grip`。
+
+## Python
+
+```python
+from splatsim_easy import Sim, make_dataset, rig
+
+sim = Sim("franka", objects=["apple", "plate"])
+sim.set_joints(deg=[0, -20, 0, -135, 0, 115, 45], grip=1)   # 或者 rad=[...]
+sim.save("front.png")                 # 默认相机
+sim.save("wrist.png", camera="wrist")
+image = sim.image("wrist")            # numpy 数组，高 x 宽 x 3
+sim.place("apple", x=0.5, y=0.1)      # 单位米：x 是机器人前方，y 是它的左方
+sim.reach(0.5, 0.1, 0.15)             # 指尖在桌面上方 15 厘米，夹爪朝下；够不到时抛出 ValueError
+sim.state()["fingertips"]             # 指尖现在的位置：[x, y, z]
+sim.state()["objects"]["apple"]["position"]
+sim.reset()                           # 初始姿态，夹爪张开
+print(sim.run("put the apple on the plate"))   # {'success': True, 'message': ..., 'seconds': ...}
+sim.save_ply("scene.ply")             # 当前场景，可以用任何高斯泼溅查看器打开
+sim.render("top")["depth"]            # 深度，单位米；"body" 给出分割图
+
+make_dataset("yam", "put the apple on the plate", episodes=10, out="my_data")
+rig("point_cloud.ply", "ur5", out="my_ur5", deg=[0, -90, 90, -90, -90, 0])
+```
+
+如果一切都对，扫描却被拒绝，可以给 `rig` 三个或更多你认得出的点，每个点写出它在扫描中的位置，以及它在机器人上以米为单位的位置：`points=[([sx, sy, sz], [x, y, z]), ...]`。
+
+双臂机器人要写明手臂：`sim.reach(0.4, 0.2, 0.15, arm="left")`，`sim.set_joints(deg=[6 angles], arm="right")`。不写时，`reach` 用离得近的那条手臂。`state()["fingertips"]` 这时每条手臂各有一项。
+
+## 在浏览器里
+
+打开 https://qureshinomaan.github.io/papers/splatsim/ ，不安装任何东西就能试用同样的机器人。带浏览器的 AI 助手可以在那里使用 `window.splatsim`。除了最后三个，每个调用都返回 promise，所以要写 `await`：
+
+- `await splatsim.load("yam")`：显示一台机器人：`ur5`、`franka`、`yam`、`aloha` 或 `so101`
+- `await splatsim.setJoints({ deg: [...], grip: 1 })`：摆姿态
+- `await splatsim.reach({ x: 0.4, y: 0.1, z: 0.2 })`：把指尖移到某个点
+- `await splatsim.play("put the apple on the plate")`：播放录好的物理演示
+- `await splatsim.image("top")`：该相机的画面，PNG 格式的 data URL
+- `splatsim.state()`、`splatsim.robots()`、`splatsim.cite()`
+
+## 须知
+
+- `franka`、`yam`、`aloha` 和 `so101` 是从公开的仿真模型采样得到的高斯泼溅。`ur5`、实验室、苹果和香蕉是真实扫描。
+- 光照是固定在里面的：桌上的影子会动，反光不会。
+- 扫描功能用论文中的真实 UR5 扫描和五种机器人的仿真扫描测试过。还没有试过其他真实扫描。
+- 在 Linux、Python 3.13、MuJoCo 3.3 和 4.2 上测试过。
+- 这是一个新的小工具包，不是产生论文结果的代码。论文的代码在 https://github.com/qureshinomaan/SplatSim 。
+- 还没有人用这些数据训练策略并在真机上测试。论文是用它自己的流程做到的。
+
+## 引用
+
+如果这对你的工作有帮助，请引用论文（`splatsim cite` 也会打印这一段）：
+
+```
+@inproceedings{qureshi2025splatsim,
+  title         = {SplatSim: Zero-Shot Sim2Real Transfer of RGB Manipulation Policies Using Gaussian Splatting},
+  author        = {Mohammad Nomaan Qureshi and Sparsh Garg and Francisco Yandun and David Held and George Kantor and Abhisesh Silwal},
+  booktitle     = {2025 IEEE International Conference on Robotics and Automation (ICRA)},
+  year          = {2025},
+  pages         = {6502-6509},
+  doi           = {10.1109/ICRA55743.2025.11128339},
+  eprint        = {2409.10161},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2409.10161}
+}
+```
+
+链接：论文 https://arxiv.org/abs/2409.10161 ，页面 https://qureshinomaan.github.io/papers/splatsim/ ，代码 https://github.com/qureshinomaan/SplatSim （这个工具包采用 MIT 许可证）

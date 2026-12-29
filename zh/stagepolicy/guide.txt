@@ -1,0 +1,124 @@
+# stagepolicy：适合分阶段操作任务的策略
+
+> 接近、夹住、抬起、搬运、松开：一个任务有好几个阶段，用一个网络包办全部，往往卡在中间。对策略网络做两个小改动就有帮助。`TimeIndexed` 给它多个动作头，由时间决定哪一个起作用。`SequencedLDS` 让它为几个学出来的线性系统设定目标，这些系统依次把机器人平稳地拉过去。两者都是普通的 PyTorch 模块，可以用于强化学习，也可以用于模仿学习。论文作者：M. Nomaan Qureshi、Ben Eisner 和 David Held；工具包作者：M. Nomaan Qureshi。
+
+你想做什么？
+
+- “我的策略学会了拿起来，却从来不放下”“PPO 卡在一半”：第 2 节。
+- “配合 Stable-Baselines3 使用”：第 3 节。“用在我自己的训练循环里”：第 2 节。
+- “从示教数据中学习”：第 4 节。
+- “平滑的动作，并且停在目标上”：`SequencedLDS`，第 5 节。
+- “真的更好吗？把我的策略和它们比一比”：第 6 节。
+
+## 1. 安装（只需一次）
+
+```
+pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+stagepolicy check
+```
+
+需要 PyTorch 和 numpy，它们都从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`stagepolicy check` 大约十秒后在最后一行给出 `"ok": true`。如果找不到 `stagepolicy` 命令，用 `python -m stagepolicy`。想看效果：`stagepolicy demo` 让一个普通策略和一个时间索引策略通过试错学习把盖子盖到锅上，在笔记本电脑上只要几分钟。
+
+## 2. 用在你自己的训练循环里
+
+```python
+import torch
+from stagepolicy import TimeIndexed
+
+policy = TimeIndexed(obs=39, act=4, heads=3)          # 一个 torch 模块；默认 hidden=(128, 128)
+
+t = step / horizon                                    # 这一回合已经过去的比例，0 到 1：可以是一个数，也可以是张量 (B,)
+action = policy(obs, t)[:, 0]                         # obs (B, 39) -> (B, 1, 4) -> (B, 4)，动作的均值
+```
+
+- 训练循环的其他部分都不变：同样的损失，同样的噪声，同样的 critic。让 critic 多一个输入 `t` 会有帮助。
+- `heads`：大致等于任务的阶段数，从 3 开始比较合适。每个动作头平分一个回合，所以 `horizon` 要和完成任务所需的时间差不多。如果 `horizon` 长得太多，第一个动作头就得一个人做完全部。
+- `policy.all(obs)` 显示每个动作头会怎么做，`policy.which(t)` 显示现在由哪一个负责。
+- 只是把时间作为一个数输入网络，效果并不一样：见第 6 节的表格。
+- 同样的循环已经写好，适合一次推进很多份的环境：`from stagepolicy.learn import ppo`；`ppo(policy, env, steps=1_000_000)`。`env` 需要有 `many, horizon, obs, act, reset() -> obs, step(actions) -> (obs, reward), t, success`，就像 `stagepolicy.practice.Practice`。
+
+## 3. 配合 Stable-Baselines3
+
+```python
+import gymnasium as gym
+from stable_baselines3 import PPO
+from stagepolicy.sb3 import TimeIndexedPolicy, WithTime
+
+env = WithTime(gym.make("..."), horizon=500)          # 把时间加为观测的最后一个数
+model = PPO(TimeIndexedPolicy, env, policy_kwargs=dict(heads=3), learning_rate=3e-4)
+model.learn(1_000_000)
+```
+
+只有动作头的选择和 critic 会看到时间。适用于连续动作（Box），支持 PPO 和 A2C。
+
+## 4. 从示教数据中学习
+
+```python
+from stagepolicy.learn import clone
+
+clone(policy, obs, act, t)          # numpy 数组（步, 回合, ...）：观测、动作，以及从 0 到 1 的 t
+```
+
+## 5. `SequencedLDS`
+
+网络不直接输出动作。每隔几步，它设定一个目标，由线性系统把机器人拉过去：y' = R (y - goal) + push。R 是学出来的，它的构造保证只会向内拉。几个系统轮流工作，由时间选择。
+
+```python
+from stagepolicy import SequencedLDS
+
+policy = SequencedLDS(obs=39, act=4,
+                      state=[0, 1, 2, 3],             # 动作会改变观测里的哪些项：这里是手的 x, y, z 和夹爪
+                      scale=[0.01, 0.01, 0.01, -0.1], # 动作为 1 时每一步改变多少；如果是减小，就写负数
+                      horizon=500, units=3, steps=5)
+
+actions = policy(obs, t)                              # (B, 5, 4)：五个动作，依次执行，然后再问一次
+```
+
+- `state` 和 `scale` 要填对，单位与观测一致。这是最常见的错误：每次只给一个维度发送动作 1，看看什么变了。
+- `policy.goals(obs)` 显示各个系统往哪里拉，`policy.rule()` 显示矩阵。
+- 像论文里那样给矩阵单独的学习率，会学得更快：`torch.optim.Adam(stagepolicy.learn.groups(policy, 3e-4, 1e-3))`。`ppo` 和 `clone` 会自动这样做。
+
+## 6. 有帮助吗？练习任务
+
+四个只需要 numpy 的桌面小任务：`lid`（把盖子盖到锅上并松开）、`ring`（把圆环套到立柱上）、`bin`（越过隔板放进另一个箱子）、`push`（推动）。它们参照 Meta-World 的 box-close、assembly、bin-picking 和 push，也就是论文使用的任务，但简单得多：没有物理引擎。
+
+通过试错学习，使用 PPO，一百万步，各训练三次；最后策略在 200 个新回合中的成功率，先写平均值，括号里是每一次：
+
+| | lid | ring | bin | push |
+| --- | --- | --- | --- | --- |
+| 普通网络 | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 98 % (100, 98, 98) |
+| 同上，并告诉它时间 | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 98 % (99, 99, 96) |
+| `TimeIndexed`，3 个动作头 | 99 % (100, 100, 98) | 33 % (98, 0, 0) | 0 % (0, 0, 0) | 97 % (98, 98, 96) |
+| `SequencedLDS`，3 个系统 | 65 % (100, 96, 0) | 31 % (93, 0, 0) | 66 % (100, 99, 0) | 98 % (99, 98, 97) |
+
+从 100 条示教数据中学习，各训练两次：
+
+| | lid | ring | bin | push |
+| --- | --- | --- | --- | --- |
+| 普通网络 | 100 % (100, 100) | 12 % (16, 7) | 100 % (100, 100) | 100 % (100, 100) |
+| 同上，并告诉它时间 | 100 % (100, 100) | 16 % (22, 10) | 100 % (100, 100) | 100 % (100, 100) |
+| `TimeIndexed`，3 个动作头 | 100 % (100, 100) | 18 % (34, 2) | 100 % (100, 100) | 100 % (100, 100) |
+| `SequencedLDS`，3 个系统 | 100 % (100, 100) | 70 % (78, 61) | 97 % (98, 96) | 73 % (80, 67) |
+
+所以：如果通过试错学习的策略会拿起东西却不松开，`TimeIndexed` 和 `SequencedLDS` 都试一试。示教数据足够好时，普通网络往往就够了；如果机械手必须把东西送到唯一准确的位置，可以试试 `SequencedLDS`。几次训练并不多：做决定之前请自己比较。
+
+比较你自己的策略：`stagepolicy race --policy mine.py:make --policy TimeIndexed --task lid --seeds 3`，其中 `make(env)` 返回一个 torch 模块，它把 `(obs, t)` 变成 `(B, steps, act)`，并带有 `steps`，通常为 1。
+
+## 7. 看起来不对时
+
+- 什么都没学到：`t` 真的在 0 和 1 之间，并且在回合中增大吗？观测的数值大约在 1 左右吗？
+- 切换之前都很好，切换时突然跳动：增加或减少动作头，让切换落在阶段之间；或者换一个更合适的 `horizon`。
+- 回合可能提前结束，或者比计划更长：`t` 是开始以来的时间除以计划长度，最大为 1。之后由最后一个动作头负责。
+- 机器人比训练时慢或快：切换的时机就不对了。时间数的是步数，不是进度。这是这个想法的代价。
+
+## 8. 引用
+
+`stagepolicy cite` 会打印 BibTeX。
+
+使用 `TimeIndexed` 时：
+
+M. N. Qureshi, B. Eisner, D. Held, "On Time-Indexing as Inductive Bias in Deep RL for Sequential Manipulation Tasks", 2024, https://arxiv.org/abs/2401.01993
+
+使用 `SequencedLDS` 时：
+
+M. N. Qureshi, B. Eisner, D. Held, "Deep Sequenced Linear Dynamical Systems for Manipulation Policy Learning", ICLR 2022 Workshop on Generalizable Policy Learning in the Physical World, https://openreview.net/forum?id=rF-fT4pN1Wc

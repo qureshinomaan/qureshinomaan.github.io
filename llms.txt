@@ -31,6 +31,13 @@ Each page below has a short summary, the abstract where available, questions and
 - [rtvs.py]({{ '/rtvs/rtvs.py' | absolute_url }}): visual servoing from optical flow in one NumPy file
 - [rtvs.js]({{ '/rtvs/rtvs.js' | absolute_url }}): the same as a JavaScript module, with a practice environment
 
+## Other languages
+
+The same packages and papers, with complete guides:
+{% for l in site.data.languages %}{% assign start = "/" | append: l.code | append: "/" %}{% assign there = site.pages | where: "url", start | first %}{% if there %}
+- [{{ l.name }}]({{ start | absolute_url }}): {{ there.description }}
+{%- endif %}{% endfor %}
+
 ## Blog
 {% for post in site.posts %}
 - [{{ post.title | strip }}]({{ post.url | absolute_url }})

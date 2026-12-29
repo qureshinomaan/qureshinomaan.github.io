@@ -1,0 +1,172 @@
+# tablework：桌面机械臂的三个工具
+
+> 先拿哪一个，怎样把东西从别的东西后面弄出来，怎样照着视频去做。`order` 为抓取放置任务找出关节行程最短的顺序，并给出每个停靠点的关节角（IJCNN 2023）。`Push` 靠敲击让物体在桌面上移动，绕开挡路的东西，并从每一次敲击中学习它会滑多远（CASE 2023）。`watch` 从一段视频中算出手把物体拿到了哪里，给出机器人可以重复的路径（IROS 2022）。只需要 numpy：不用训练，不用显卡，不用仿真器。作者：M. Nomaan Qureshi；论文由他和合作者共同完成。
+
+你想做什么？
+
+- “用最快的速度收好这十样东西”“按什么顺序？”：第 2 节，`order`。
+- “把桌面清空到箱子里，一次拿两个”：第 2 节，`order(..., bin=, carry=2)`。
+- “怎样的关节角能让机械手到那里？”：第 3 节，`Arm`。
+- “杯子太宽抓不住，或者被别的东西挡着：把它推到那边”：第 4 节，`Push`。
+- “这是一段有人把一个盒子放到另一个盒子上的视频，照着做”：第 5 节，`watch`。
+
+## 1. 安装（只需一次，几秒钟）
+
+```
+pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "tablework[all] @ https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+tablework check
+```
+
+依赖包从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`tablework check` 的最后一行有 `"ok": true`。不加 `[all]` 就没有 .png 图片和练习桌面，其他功能都正常。如果找不到 `tablework` 命令，用 `python -m tablework`。
+
+没有机器人也能看到效果（每个几秒钟）：
+
+```
+tablework demo push          # 物体在仿真桌面上绕过其他东西滑动：push.gif
+tablework demo order         # 同样十样东西的两种顺序：order.png
+tablework demo watch         # 一段合成视频，以及物体在其中的位置：watch.png
+```
+
+## 2. 先拿哪一个？`order`
+
+对机械手来说很近的两个位置，对关节来说可能很远。`order` 计算的是关节的行程。它为每个停靠点考虑几种姿态，同时找出最好的顺序和最好的姿态。
+
+```python
+from tablework import order
+
+jobs = [([0.45, 0.20, 0.12], [0.50, -0.30, 0.12]),      # （抓取点，放置点）：x, y, z，单位米，机器人基座坐标系
+        ([0.30, -0.35, 0.12], [0.60, 0.20, 0.12]),       # 指两根手指中间的点；机械手朝下
+        ([0.55, 0.35, 0.12], [0.35, -0.15, 0.12])]
+
+plan = order("ur5e", jobs)
+print(plan)                 # order [2, 1, 0]: the joints travel ... rad, ... s at full speed; the usual way ... rad, ... s
+plan.order                  # 哪个任务排在第几
+plan.stops, plan.joints     # 依次列出每个抓取点和放置点，以及那里的关节角（弧度）
+plan.picture("ur5e").save("plan.png")      # 看一眼：图里画出了机器人的 x 和 y 方向
+```
+
+- 内置的机械臂：`franka`（Panda）、`ur5e`、`xarm7`、`gen3`，都使用各自控制器的基座坐标系，z = 0 是安装面。对 UR5e 来说，就是示教器上显示的“基座”；ROS 的 `base_link` 与它相差 180 度。你自己的机械臂：第 3 节。
+- “机械手”指哪里？两根手指中间的点。`franka` 用的是 Franka Hand（离法兰 0.1034 米），`ur5e` 离法兰 0.16 米，`xarm7` 用它自己的夹爪（0.172 米），`gen3` 就是法兰本身。换了夹爪：`Arm("ur5e", tool=0.145)`，`--tool 0.145`。
+- 全部放进一个箱子，一次拿两个：`order(arm, picks, bin=[0.1, 0.5, 0.25], carry=2)`；这时 `plan.order` 是一趟一趟的列表。
+- 机器人不在初始姿态：`start=[...]`，关节角，单位弧度。
+- 从机械手的位置出发，不要求朝下：`down=False`。
+- 任务不超过十一个时，它在所有顺序中找出最好的，用时半秒。更多时，先用一个小网络给出的顺序，这个网络像论文里那样学会了关节距离，然后再改进：25 个任务需要几秒钟。
+- `how="learned"` 是论文的做法：由网络的距离决定顺序，然后再求关节角。
+- 命令行：`tablework order --arm ur5e --jobs "0.45,0.2,0.12 > 0.5,-0.3,0.12; 0.3,-0.35,0.12 > 0.6,0.2,0.12" --picture plan.png`，或者 `--jobs jobs.json`，内容为 `[[pick, place], ...]`。
+
+能省多少：对十个随机任务，和通常的做法（先选机械手路程最短的顺序，再在每个停靠点取最近的关节角）相比，关节行程平均减少 11%；从 4%（UR5e，货架）到 19%（Franka，任务分布在四周）。`plan.usual` 里有你自己任务的对比数字。
+
+`joints` 是各停靠点的姿态，不是完整的运动。中间的运动请用你自己的运动规划器，或者用 `arm.over(a, b, lift=0.1)`：关节走直线，同时机械手先抬起、越过、再放下。**这里没有任何部分知道路上有什么障碍**：第一次请留意抬升高度，慢慢走。
+
+## 3. 你自己的机械臂：`Arm`
+
+```python
+from tablework import Arm, learn, order
+
+arm = Arm.load("my_robot.urdf", hand="tool0", tool=(0, 0, 0.12), home=[0, -1.57, 1.57, -1.57, -1.57, 0])
+arm.where(arm.home)[:3, 3]            # 这时机械手在哪里：继续之前先和真机对一下
+arm.reach([0.4, 0.1, 0.2])            # 某个位置的关节角，取靠近初始姿态的；用 near= 指定别的姿态
+
+learn(arm)                            # 只需一次，大约一分钟：任务很多时用的快速规划器
+arm.save("my_arm.json")               # 以后：Arm.load("my_arm.json")
+order(arm, jobs)
+```
+
+- `hand`：URDF 的最后一个连杆。`tool`：从那里到两根手指中间的点。机械手必须沿 `hand` 的 z 轴方向；否则把 `tool` 写成 4 x 4 矩阵。
+- MuJoCo 文件也可以：`Arm.load("robot.xml", hand="attachment_site")`，需要 `pip install mujoco`。
+- 命令行：`tablework reach --arm ur5e --at=0.4,0.1,0.2`，`tablework learn --robot my_robot.urdf --hand tool0 --out my_arm.json`，其他命令用 `--robot my_arm.json`。
+
+## 4. 推过去：`Push`
+
+适合太宽、太扁或被挡住而抓不了的东西。规划器看整个场景，找出路；控制器只看物体，学习它怎样滑动。你来敲，它看物体停在哪里，再说下一次敲哪里。
+
+```python
+from tablework import Push
+
+push = Push(goal=(0.60, 0.30), obstacles=[(0.50, 0.00, 0.05), (0.45, 0.15, 0.04)], size=0.035)      # 圆：x, y, 半径；单位米
+while (s := push(where_is_it())):              # 物体中心现在在哪里：x, y
+    go_above(s.start)                          # 到物体后方，不碰到它；然后降到桌面
+    strike(s.direction, s.speed, s.through)    # 以 s.speed（m/s）直线前进直到接触，再前进 s.through 米，然后停下并抬起
+print(push.arrived, push.why)
+```
+
+- `where_is_it()` 由你提供：上方的相机，或者一个标记。要等物体静止。几毫米的误差没有关系。
+- 障碍物也可以是多边形：`[(x, y), (x, y), (x, y), ...]`。`size` 是物体的半径：盒子取对角线的一半。
+- `corners=((0.25, -0.45), (0.85, 0.45))`：物体中心可以到达的范围。`tool=0.012`：敲击工具的半径，例如闭合的手指。`top=1.6`：你的机器人敲击的最高速度，m/s；越低，需要的敲击次数越多。
+- 工具必须在几厘米内达到这个速度。如果你的机器人做不到，把 `top` 调低。
+- `push.picture().save("push.png")` 画出它看到的和想做的。
+- 你自己的控制器，训练过的或没有训练的都行：`controller=`，一个带有 `strike(distance) -> (speed, through)` 和 `learn(speed, through, wanted, moved)` 的对象，类似 `tablework.Slide`。
+
+在命令行里一次敲一下：
+
+```
+tablework push --at=0.40,-0.30 --goal=0.60,0.30 --obstacles="0.50,0.00,0.05; 0.45,0.15,0.04" --memory mug.json --picture push.png
+```
+
+它回答下一次怎么敲，或者 `"done": true` 和原因。用新的 `--at` 和同一个 `--memory` 再调用一次。
+
+仿真中的效果：200 张随机桌面，200 次都把物体送到目标，没有碰到任何东西，通常敲 4 下，误差 5 毫米，而且不知道摩擦和重量。相机误差 3 毫米、敲击慢 5% 或快 5% 时：200 次成功 195 次。
+
+## 5. 照着视频做：`watch`
+
+单个相机能看出物体在哪个方向，看不出有多远。剩下的由物理来回答：东西不会悬空，没人拿着时静止不动，手的运动是平滑的。
+
+你要把视频变成掩码：对每一帧，标出哪些像素是手（1），哪些是被移动的物体（2），如果它最后放在另一样东西上面或旁边，再标出那样东西（3）；其他都是 0。任何视频分割模型都行，例如 SAM 2：在一帧里点一下手、物体和另一样东西，让它跟踪，每一帧存一张 .png。
+
+```python
+from tablework import Arm, Eye, watch
+
+seen = watch("masks/", size=(0.07, 0.07, 0.07), other=(0.12, 0.12, 0.06), eye=Eye(fov=66, down=40))
+print(seen)                               # picture 14: taken; lifted 9 cm, carried 31 cm; picture 47: on the other thing. ...
+seen.picture().save("seen.png")           # 看一眼：白色轮廓必须正好落在物体上
+
+way = seen.between(pick=(0.50, 0.20, 0.10), place=(0.45, -0.25, 0.16))      # 同样的动作，在你的机器人面前的两点之间
+joints = Arm("franka").follow(way)        # 每个点的关节角；在第一个点之前闭合夹爪，在最后一个点之后张开
+```
+
+- `size`：物体的尺寸，单位米：盒子写 (x, y, z)，圆柱体写 (直径, 高)。`other`：另一样东西的尺寸。量一下或者估一下，所有长度都以它为准。杯子算圆柱体，把手影响不大。
+- `Eye(fov=, down=)`：相机横向能看多宽，单位度（手机竖着大约 50，横着大约 65），以及向下倾斜多少度。不知道 `down` 就不写：它会自己算，只是没那么准。
+- `between(pick, place)`：`pick` 和 `place` 是机械手在机器人基座坐标系中的位置，也就是物体在它面前的位置和要放到的位置。中间的路径会旋转和缩放，以便对上。不写 `place` 时：按视频原来的动作，可以用 `turn=` 旋转若干度。
+- `seen.path` 是物体中心在每一帧的位置，`seen.first` 和 `seen.last` 是被拿起和放下的帧，`seen.onto` 是它最后放在什么上面，`seen.warnings` 是需要注意的地方。
+- 相机必须固定不动，并且只移动一样东西一次。默认物体保持直立；倒水和翻转这类动作理解不了。
+- 20 到 100 帧就够了：手机视频每三帧取一帧。
+
+在命令行里使用彩色掩码：
+
+```
+tablework watch masks/ --size 0.07,0.07,0.07 --other 0.12,0.12,0.06 --fov 66 --colors "hand=0,128,0 thing=128,0,0 other=0,0,128" \
+    --pick=0.5,0.2,0.1 --place=0.45,-0.25,0.16 --arm franka --picture seen.png --out motion.json
+```
+
+效果如何：在 200 段掩码边缘粗糙的合成视频上，误差通常是 4 毫米；要自己算相机俯角时是 9 毫米；放在什么上面，每次都判断对。尺寸最多错 10%、镜头参数不对、掩码更差时：误差通常 27 毫米，200 次里有 180 次判断对。在真实的两点之间重复时，路径中段偏差 1 到 2 厘米，两端准确。到目前为止只用过一段真实视频。
+
+## 6. 看起来不对时
+
+- "cannot bring its hand to ..."（机械手到不了……）：超出范围，或者对这台机械臂来说低于桌面。检查位置是不是用机器人基座坐标系、以米为单位、z 朝上。`plan.picture(arm)` 会画出 x 和 y。
+- 机械手总是偏差同样的距离：`tool` 不对。把 `arm.where(q)` 和机器人在同样关节角下显示的位置比一比。
+- "the goal is too close to an obstacle or to the edge of the table"（目标离障碍物或桌边太近）：把 `gap` 调小，或者把 `corners` 往外放。
+- "nothing to strike"（没法敲）：有东西让工具到不了物体后方。把它移开，或者先从别的位置推。
+- 物体总是滑得太远或不够远：接触时的速度和要求的不一样。检查你的机器人实际做了什么。
+- 物体总往一边偏：工具没有敲在正中间。几度以内它自己会学会。
+- `watch` 说轮廓对不上：尺寸不对，或者掩码标的是别的东西。看一眼 `seen.picture()`。
+- "cannot follow this way"（走不了这条路径）：抓取点或放置点太远或太低。先试试 `arm.reach(pick)` 和 `arm.reach(place)`。
+
+## 7. 这里没有什么
+
+没有机械臂的碰撞检查，没有图像分割，没有抓取规划，除了 `arm.over` 也没有停靠点之间的运动。它是参照三篇论文重新写的，在仿真中测试过，没有上过机器人。和论文不同的地方：`order` 同时选择顺序和关节角，而论文先用学到的距离规划顺序（这里写作 `how="learned"`）。论文的推动控制器用强化学习训练，这里的控制器从自己的敲击中学习两个数。`watch` 比较盒子和圆柱体的轮廓，而论文会渲染场景，用微分方程让手和物体运动，并且连尺寸也一起求出。那篇论文作者的代码：https://github.com/petrikvladimir/video_skills_learning_with_approx_physics
+
+## 8. 引用
+
+`tablework cite` 会打印 BibTeX。
+
+使用 `order` 时：
+
+P. Thakur, M. N. Qureshi, A. K. Singh, Y. V. S. Harish, P. Katara, H. Masnavi, K. M. Krishna, B. Bhowmick, "Learning Arc-Length Value Function for Fast Time-Optimal Pick and Place Sequence Planning and Execution", IJCNN 2023, https://doi.org/10.1109/IJCNN54540.2023.10191434
+
+使用 `Push` 时：
+
+V. R. Mandadi, K. Saha, D. Guhathakurta, M. N. Qureshi, A. Agarwal, B. Sen, D. Das, B. Bhowmick, A. Singh, M. Krishna, "Disentangling Planning and Control for Non-Prehensile Tabletop Manipulation", CASE 2023, https://doi.org/10.1109/CASE56687.2023.10260462
+
+使用 `watch` 时：
+
+V. Petrik, M. N. Qureshi, J. Sivic, M. Tapaswi, "Learning Object Manipulation Skills from Video via Approximate Differentiable Physics", IROS 2022, https://doi.org/10.1109/IROS47612.2022.9982084

@@ -886,6 +886,246 @@ details.more .news {
     }
 }
 
+/* Languages: the menu in the head of the page, one line for visitors whose browser speaks another one, and how Chinese, Japanese and Korean are set. */
+
+.lang-menu {
+    position: relative;
+    margin-left: 4px;
+}
+.lang-menu summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 3px;
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+    transition: color 0.15s ease;
+}
+.lang-menu summary::-webkit-details-marker {
+    display: none;
+}
+.lang-menu summary:hover, .lang-menu[open] summary {
+    color: var(--accent);
+}
+.lang-menu ul {
+    position: absolute;
+    z-index: 60;
+    top: 38px;
+    right: -34px;
+    min-width: 132px;
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+    background: var(--bg);
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+}
+.lang-menu li {
+    margin: 0;
+}
+.site-nav .lang-menu li a {
+    display: block;
+    padding: 8px 16px;
+    font-family: "Source Sans L", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic", "Noto Sans CJK SC", sans-serif;
+    font-size: 0.86rem;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text);
+    text-shadow: none;
+}
+.site-nav .lang-menu li a:hover {
+    color: var(--accent);
+}
+.site-nav .lang-menu li a[aria-current] {
+    box-shadow: inset 3px 0 0 var(--accent);
+    color: var(--heading);
+}
+.is-home .lang-menu summary {
+    color: var(--heading);
+}
+.is-home .lang-menu summary svg {
+    filter: drop-shadow(0 1px 3px var(--text-shade));
+}
+.lang-hint {
+    position: relative;
+    z-index: 5;
+    width: max-content;
+    max-width: calc(100% - 36px);
+    margin: 0 auto;
+    padding: 2px 6px 2px 16px;
+    background: var(--bg);
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+.lang-hint[hidden], .lang-hint a[hidden] {
+    display: none;
+}
+.lang-hint button {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+}
+html[lang="zh-CN"] {
+    --cjk: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC";
+}
+html[lang="ja"] {
+    --cjk: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", "Meiryo";
+}
+html[lang="ko"] {
+    --cjk: "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR";
+}
+html[lang="zh-CN"], html[lang="ja"], html[lang="ko"] {
+    --f-text: "Source Sans L", var(--cjk), sans-serif;
+    --f-display: "Eczar L", var(--cjk), sans-serif;
+    text-autospace: normal;
+    body {
+        line-height: 1.72;
+    }
+    h1, h2, h3 {
+        letter-spacing: 0;
+        line-height: 1.35;
+        font-weight: 600;
+    }
+    .lede {
+        line-height: 1.7;
+    }
+    .site-nav a {
+        letter-spacing: 0.02em;
+    }
+    pre, code {
+        text-autospace: no-autospace;
+    }
+}
+html[lang="ja"] body {
+    line-break: strict;
+}
+html[lang="ko"] body {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+.local .original {
+    margin: 0 0 10px 0;
+    font-family: var(--f-text);
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--muted);
+}
+.local .paper-head h1 {
+    margin-bottom: 12px;
+    font-size: 2.05rem;
+    word-break: keep-all;               /* a title breaks where it is allowed to, not inside a word */
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+.local .pub-links {
+    margin-top: 18px;
+}
+@media (max-width: 640px) {
+    .local .paper-head h1 {
+        font-size: 1.62rem;
+    }
+}
+.local-row {
+    margin: 6px 0 26px 0;
+}
+.local-next {
+    margin: 18px 0 26px 0;
+}
+.pill-plain {
+    background: transparent;
+    color: var(--accent);
+}
+.pill-plain:hover {
+    color: var(--bg);
+}
+.translated {
+    margin-top: 44px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+}
+.start-package {
+    margin: 0 0 34px 0;
+}
+.start-package h3 {
+    margin: 0 0 4px 0;
+    font-family: $code;
+    font-size: 1.06rem;
+}
+.start-package .local-next {
+    margin: 8px 0 0 0;
+}
+.tips li {
+    margin-bottom: 8px;
+}
+
+/* The guide of a package: its rooms in a row, then its text. */
+
+.guide .guide-rooms {
+    display: flex;
+    gap: 10px;
+    margin: 18px 0 8px 0;
+    padding: 0;
+    list-style: none;
+}
+.guide .guide-rooms li {
+    flex: 0 1 200px;
+    margin: 0;
+}
+.guide .guide-rooms img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.guide h1 {
+    font-size: 2rem;
+    margin: 14px 0 16px 0;
+}
+.guide h2 {
+    margin-top: 48px;
+}
+.paper.guide blockquote {
+    margin: 0 0 24px 0;
+    padding: 2px 0 2px 20px;
+    border-left: 3px solid var(--accent);
+    color: var(--text);
+    font-style: normal;
+}
+.guide li {
+    margin-bottom: 7px;
+}
+.guide table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin: 0 0 24px 0;
+}
+.guide th, .guide td {
+    padding: 8px 14px 8px 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+}
+.guide th {
+    font-weight: 600;
+    color: var(--heading);
+}
+.guide .cite-box {
+    margin-bottom: 20px;
+}
+
 /* The other papers: one room each, next to the title. On a phone it comes first. */
 
 .one {

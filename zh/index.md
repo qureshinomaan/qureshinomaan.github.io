@@ -1,0 +1,28 @@
+---
+layout: "start"
+lang: "zh"
+permalink: "/zh/"
+title: "机器人论文与开源工具包：视觉伺服、高斯泼溅仿真、机械臂操作"
+heading: "机器人论文与开源工具包"
+description: "Nomaan Qureshi 的机器人研究与开源工具：视觉伺服、手眼标定、无人机避障、高斯泼溅（3DGS）仿真到现实、机械臂抓取放置。每个 Python 工具包一行命令就能安装，不需要显卡，配有中文指南。"
+share_image: "/cubes/nine-share.jpg"
+last_modified_at: "2026-12-29"
+lede: "每篇论文都配有一个可以直接使用的 Python 工具包：一行命令安装，不需要显卡，指南是中文的。"
+about: "Nomaan Qureshi 是 <a href=\"https://skild.ai\">Skild AI</a> 的研究工程师，研究机器人操作、机器人学习和仿真到现实迁移。他在卡内基梅隆大学（CMU）获得机器人学硕士学位，本科毕业于印度的 IIIT Hyderabad。"
+packages_note: "先看你想做什么。每个工具包都有完整的中文指南，也有适合交给 AI 编程助手的纯文本版。"
+packages:
+- name: "rtvs"
+  does: "让机器人移动，直到相机看到你想要的画面。它会自己弄清相机是怎么安装的，能让无人机绕开挡路的东西，也能按你说的话走到目标。"
+- name: "tablework"
+  does: "桌面机械臂的三个工具：先拿哪一个、怎样把东西绕过障碍推过去、怎样照着视频做同样的动作。"
+- name: "stagepolicy"
+  does: "适合分阶段任务的策略网络，例如接近、夹住、搬运、放下。配合 PyTorch 和 Stable-Baselines3 使用。"
+- name: "splatsim"
+  does: "由高斯泼溅构成的机器人，跟随物理仿真一起运动，并生成照片般逼真的训练数据。"
+tips_title: "在国内使用"
+tips:
+- "上面的命令已经让 pip 从清华大学镜像下载依赖包。想一次设好，运行 <code>pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple</code>。"
+- "工具包本身从本站下载，不经过 GitHub 代码仓库：rtvs 约 25 MB，splatsim 约 14 MB，另外两个不到 1 MB。下载中断时，可以先用浏览器下载命令里的 .whl 文件，再运行 <code>pip install 文件名</code>。"
+- "运行时不需要访问 Hugging Face：rtvs 自带光流网络的权重，splatsim 自带五种机器人。"
+contact: "有问题或想合作，欢迎发邮件到 <a href=\"mailto:nqafzal@gmail.com\">nqafzal@gmail.com</a>，用英文写最方便。"
+---

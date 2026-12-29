@@ -1,8 +1,9 @@
 {%- comment -%} All papers as rooms, fitted together like honeycomb. The small pictures are cut out of the films (cubes/NAME-small.webp). {%- endcomment -%}
 {%- assign papers = site.papers | sort: "order" -%}
-<ul class="nine" aria-label="All papers">
+<ul class="nine" aria-label="{{ include.label | default: 'All papers' }}">
     {%- for p in papers %}
     {%- assign small = p.short | downcase -%}{%- if p.cube -%}{%- assign small = p.cube.name -%}{%- endif %}
-    <li><a href="{{ p.url | relative_url }}" title="{{ p.title | escape }}"><img src="{{ '/cubes/' | append: small | append: '-small.webp' | relative_url }}" width="264" height="280" alt="{{ p.short | default: p.title | escape }}"></a></li>
+    {%- assign to = p.url -%}{%- if page.lang -%}{%- assign to = "/" | append: page.lang | append: p.url -%}{%- endif %}
+    <li><a href="{{ to | relative_url }}" title="{{ p.title | escape }}"><img src="{{ '/cubes/' | append: small | append: '-small.webp' | relative_url }}" width="264" height="280" alt="{{ p.short | default: p.title | escape }}"></a></li>
     {%- endfor %}
 </ul>

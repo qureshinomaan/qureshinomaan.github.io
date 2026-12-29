@@ -1,0 +1,41 @@
+---
+layout: default
+---
+{%- comment -%} The whole guide of a package as a page. The text is the package's own guide, the same that agents read. {%- endcomment -%}
+{%- assign t = site.data.ui[page.lang] -%}
+{%- assign k = site.data.packages | where: "name", page.package | first -%}
+<article class="paper guide{% if page.lang %} local{% endif %}">
+  <p class="breadcrumb"><a href="{% if page.lang %}{{ '/' | append: page.lang | append: '/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">Nomaan Qureshi</a> <span aria-hidden="true">/</span> <a href="{% if page.lang %}{{ '/' | append: page.lang | append: '/#packages' | relative_url }}{% else %}{{ '/#packages' | relative_url }}{% endif %}">{{ t.packages | default: "Packages" }}</a></p>
+  <ul class="guide-rooms">
+    {%- for s in k.papers %}
+    {%- assign url = "/papers/" | append: s | append: "/" -%}{%- assign p = site.papers | where: "url", url | first -%}
+    {%- assign small = p.short | downcase -%}{%- if p.cube -%}{%- assign small = p.cube.name -%}{%- endif -%}
+    {%- if page.lang -%}{%- assign url = "/" | append: page.lang | append: url -%}{%- endif %}
+    <li><a href="{{ url | relative_url }}" title="{{ p.title | escape }}"><img src="{{ '/cubes/' | append: small | append: '-small.webp' | relative_url }}" width="264" height="280" alt="{{ p.short | escape }}"></a></li>
+    {%- endfor %}
+  </ul>
+  {{ content }}
+  <p class="local-next"><a class="tlink" href="{{ page.text_at | default: k.guide | relative_url }}">{{ t.text | default: "The same as plain text, for coding agents" }}</a></p>
+  {% if page.lang %}<p class="fine translated">{{ t.translated }}</p>{% endif %}
+</article>
+<script>
+/* addresses in the text are links */
+(function () {
+  var walk = document.createTreeWalker(document.querySelector(".guide"), NodeFilter.SHOW_TEXT), found = [], n;
+  while ((n = walk.nextNode())) if (/https?:\/\//.test(n.nodeValue) && !n.parentNode.closest("a, pre, code, script")) found.push(n);
+  found.forEach(function (n) {
+    var f = document.createDocumentFragment();
+    n.nodeValue.split(/(https?:\/\/[^\s<>"，。、）]+[^\s<>"，。、）.,;:)])/).forEach(function (part, i) {
+      if (i % 2) { var a = document.createElement("a"); a.href = a.textContent = part; f.appendChild(a); } else f.appendChild(document.createTextNode(part));
+    });
+    n.parentNode.replaceChild(f, n);
+  });
+})();
+/* a "Copy" button on every block of code */
+[].slice.call(document.querySelectorAll(".guide pre")).forEach(function (pre, i) {
+  var code = pre.querySelector("code") || pre, box = document.createElement("div"), b = document.createElement("button"), out = pre.closest(".highlighter-rouge") || pre;
+  code.textContent = code.textContent.replace(/(\S) {3,}(#|\/\/) /g, "$1  $2 ");      /* comments that stand in a column take too much room on a page */
+  code.id = "code-" + i; box.className = "cite-box"; b.className = "pill copy-btn"; b.type = "button"; b.textContent = {{ t.copy | default: "Copy" | jsonify }}; b.setAttribute("data-copy", code.id);
+  out.parentNode.insertBefore(box, out); box.appendChild(b); box.appendChild(pre); if (out !== pre) out.remove();
+});
+</script>
