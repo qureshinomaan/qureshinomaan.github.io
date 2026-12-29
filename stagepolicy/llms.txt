@@ -82,7 +82,25 @@ actions = policy(obs, t)                              # (B, 5, 4): five actions,
 
 Four small tabletop tasks that need only numpy: `lid` (put the lid on the pot and let go), `ring` (put the ring over the peg), `bin` (over the wall into the other bin), `push`. They are modelled on box-close, assembly, bin-picking and push of Meta-World, which the papers used, but are much simpler: no physics engine.
 
-RESULTS
+By trying, with PPO, a million steps, three runs each; how often the policy solves 200 new episodes in the end, the mean and every run:
+
+| | lid | ring | bin | push |
+| --- | --- | --- | --- | --- |
+| a plain network | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 98 % (100, 98, 98) |
+| the same, told the time | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 98 % (99, 99, 96) |
+| `TimeIndexed`, 3 heads | 99 % (100, 100, 98) | 33 % (98, 0, 0) | 0 % (0, 0, 0) | 97 % (98, 98, 96) |
+| `SequencedLDS`, 3 systems | 65 % (100, 96, 0) | 31 % (93, 0, 0) | 66 % (100, 99, 0) | 98 % (99, 98, 97) |
+
+From 100 demonstrations, two runs each:
+
+| | lid | ring | bin | push |
+| --- | --- | --- | --- | --- |
+| a plain network | 100 % (100, 100) | 12 % (16, 7) | 100 % (100, 100) | 100 % (100, 100) |
+| the same, told the time | 100 % (100, 100) | 16 % (22, 10) | 100 % (100, 100) | 100 % (100, 100) |
+| `TimeIndexed`, 3 heads | 100 % (100, 100) | 18 % (34, 2) | 100 % (100, 100) | 100 % (100, 100) |
+| `SequencedLDS`, 3 systems | 100 % (100, 100) | 70 % (78, 61) | 97 % (98, 96) | 73 % (80, 67) |
+
+So: when a policy that learns by trying picks things up and does not let go, try both `TimeIndexed` and `SequencedLDS`. With good demonstrations a plain network is often enough; try `SequencedLDS` when the hand has to bring something to exactly one place. A few runs are not many: make your own comparison before you decide.
 
 Compare your own: `stagepolicy race --policy mine.py:make --policy TimeIndexed --task lid --seeds 3`, where `make(env)` returns a torch module that turns `(obs, t)` into `(B, steps, act)` and has `steps`, usually 1.
 

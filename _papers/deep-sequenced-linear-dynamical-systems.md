@@ -52,14 +52,14 @@ use:
   repo: "https://github.com/qureshinomaan/stagepolicy"
   licence: "https://spdx.org/licenses/MIT.html"
   guide: "https://qureshinomaan.github.io/stagepolicy/llms.txt"
-  about: "stagepolicy: policies for manipulation tasks with stages, as PyTorch modules. SequencedLDS lets a network set goals for a few learned linear dynamical systems, which take turns and pull the robot there. They are stable no matter what is learned."
+  about: "stagepolicy: policies for manipulation tasks with stages, as PyTorch modules. SequencedThree small practice tasks with stages, three runs each, a million steps of trying: a plain network failed in all nine runs, <code>SequencedLDS</code> got there in five, twice with a lid on a pot, twice with a box over a wall and once with a ring on a peg. From a hundred demonstrations it was by far the best at the ring, with 70 % against 12 % for a plain network, and behind at pushing, with 73 % against 100 %. lets a network set goals for a few learned linear dynamical systems, which take turns and pull the robot there. They are stable no matter what is learned."
   title: "Use it in your training"
-  text: "With <code>SequencedLDS</code>, the network does not act itself. It sets goals, and a few learned linear systems take turns to pull the robot there. They only ever pull inwards, no matter what is learned. It is an ordinary PyTorch module, part of the <a href=\"https://github.com/qureshinomaan/stagepolicy\">stagepolicy</a> package."
+  text: "With <code>SequencedThree small practice tasks with stages, three runs each, a million steps of trying: a plain network failed in all nine runs, <code>SequencedLDS</code> got there in five, twice with a lid on a pot, twice with a box over a wall and once with a ring on a peg. From a hundred demonstrations it was by far the best at the ring, with 70 % against 12 % for a plain network, and behind at pushing, with 73 % against 100 %.</code>, the network does not act itself. It sets goals, and a few learned linear systems take turns to pull the robot there. They only ever pull inwards, no matter what is learned. It is an ordinary PyTorch module, part of the <a href=\"https://github.com/qureshinomaan/stagepolicy\">stagepolicy</a> package."
   install: "pip install \"stagepolicy @ git+https://github.com/qureshinomaan/stagepolicy\""
   code: |
-    from stagepolicy import SequencedLDS
+    from stagepolicy import SequencedThree small practice tasks with stages, three runs each, a million steps of trying: a plain network failed in all nine runs, <code>SequencedLDS</code> got there in five, twice with a lid on a pot, twice with a box over a wall and once with a ring on a peg. From a hundred demonstrations it was by far the best at the ring, with 70 % against 12 % for a plain network, and behind at pushing, with 73 % against 100 %.
 
-    policy = SequencedLDS(
+    policy = SequencedThree small practice tasks with stages, three runs each, a million steps of trying: a plain network failed in all nine runs, <code>SequencedLDS</code> got there in five, twice with a lid on a pot, twice with a box over a wall and once with a ring on a peg. From a hundred demonstrations it was by far the best at the ring, with 70 % against 12 % for a plain network, and behind at pushing, with 73 % against 100 %.(
         obs=39, act=4, horizon=500,
         # what the actions change:
         # hand x, y, z and gripper
@@ -69,8 +69,8 @@ use:
 
     # five actions, one after the other
     actions = policy(obs, t)
-  tested: "LDS"
-  ask: "Read https://qureshinomaan.github.io/stagepolicy/llms.txt, install stagepolicy, and try SequencedLDS in my training script. Find out state and scale by sending one action at a time."
+  tested: "Three small practice tasks with stages, three runs each, a million steps of trying: a plain network failed in all nine runs, <code>SequencedLDS</code> got there in five, twice with a lid on a pot, twice with a box over a wall and once with a ring on a peg. From a hundred demonstrations it was by far the best at the ring, with 70 % against 12 % for a plain network, and behind at pushing, with 73 % against 100 %."
+  ask: "Read https://qureshinomaan.github.io/stagepolicy/llms.txt, install stagepolicy, and try SequencedThree small practice tasks with stages, three runs each, a million steps of trying: a plain network failed in all nine runs, <code>SequencedLDS</code> got there in five, twice with a lid on a pot, twice with a box over a wall and once with a ring on a peg. From a hundred demonstrations it was by far the best at the ring, with 70 % against 12 % for a plain network, and behind at pushing, with 73 % against 100 %. in my training script. Find out state and scale by sending one action at a time."
   film: "The policy in the film learned the task by trying, with the package, and solves 93 % of new starts. The small lights follow the same rule as the hand, only slower. The room is cut from <a href=\"https://superspl.at/view?id=cdcec084\">a splat apartment</a> by Stephane Agullo (<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>). Robot: MuJoCo Menagerie."
 # end of the script's part
 bibtex: |

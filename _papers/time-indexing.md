@@ -75,7 +75,7 @@ use:
     # or with Stable-Baselines3
     from stagepolicy import sb3
     PPO(sb3.TimeIndexedPolicy, sb3.WithTime(env))
-  tested: "HEADS"
+  tested: "Three small practice tasks with stages, three runs each, a million steps of trying: a plain network failed in all nine runs, also when it was told the time. <code>TimeIndexed</code> got there in four, three times out of three with the lid on the pot and once with a ring on a peg. From a hundred good demonstrations, a plain network learned two of the three as well."
   ask: "Read https://qureshinomaan.github.io/stagepolicy/llms.txt, install stagepolicy, and put TimeIndexed into my training script. Keep everything else as it is, and compare the two."
   film: "The policy in the film learned the task by trying, with the package. The faint lines show where the two other heads would go. The room is cut from <a href=\"https://superspl.at/view?id=cdcec084\">a splat apartment</a> by Stephane Agullo (<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>). Robot: MuJoCo Menagerie."
 # end of the script's part
