@@ -1,0 +1,4 @@
+{%- comment -%} The install line of a package. In Chinese the dependencies come from the mirror of Tsinghua University: PyPI itself is slow from mainland China. {%- endcomment -%}
+{%- assign line = include.k.install -%}
+{%- if page.lang == "zh" -%}{%- assign line = line | replace_first: "pip install", "pip install -i https://pypi.tuna.tsinghua.edu.cn/simple" -%}{%- endif -%}
+{{ line | escape }}

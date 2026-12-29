@@ -1,0 +1,20 @@
+# The languages of the site. A page has a version in another language if /CODE/ + its address exists.
+- code: en
+  tag: en
+  locale: en_US
+  name: English
+- code: zh
+  tag: zh-CN
+  locale: zh_CN
+  name: 中文
+  here: 本页有中文版
+- code: ja
+  tag: ja
+  locale: ja_JP
+  name: 日本語
+  here: このページには日本語版があります
+- code: ko
+  tag: ko
+  locale: ko_KR
+  name: 한국어
+  here: 이 페이지의 한국어판이 있습니다

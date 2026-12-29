@@ -1,10 +1,11 @@
 {%- comment -%} The paper as one cube-shaped room, cut out along its edges so that the page shows through. Made by dev/cubes in the packages (view hero). {%- endcomment -%}
-{%- assign media = '/cubes/' | append: page.cube.name | relative_url -%}
+{%- assign paper = include.p | default: page -%}
+{%- assign media = '/cubes/' | append: paper.cube.name | relative_url -%}
 <figure class="cubes one">
-    <a class="cubes-film" href="#package" aria-label="{{ page.use.title | strip_html | escape }}">
+    <a class="cubes-film" href="#package" aria-label="{{ page.use_title | default: page.use.title | strip_html | escape }}">
         <span class="cubes-shade" aria-hidden="true"><span></span></span>
         <span class="cubes-cut">
-            <img src="{{ media }}.jpg" width="1120" height="1190" fetchpriority="high" alt="{{ page.cube.alt | escape }}">
+            <img src="{{ media }}.jpg" width="1120" height="1190" fetchpriority="high" alt="{{ page.alt | default: paper.cube.alt | escape }}">
             <video muted loop playsinline preload="none" data-autoplay aria-hidden="true" tabindex="-1"><source src="{{ media }}.mp4" type="video/mp4"></video>
         </span>
     </a>

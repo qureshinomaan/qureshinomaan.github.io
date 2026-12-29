@@ -1,5 +1,8 @@
+{%- assign lang = page.lang | default: "en" -%}
+{%- assign tongue = site.data.languages | where: "code", lang | first -%}
+{%- assign t = site.data.ui[lang] -%}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ tongue.tag }}"{% if t %} data-copied="{{ t.copied }}"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,6 +50,7 @@
     <meta name="msvalidate.01" content="{{ site.bing_site_verification }}">
     {%- endif %}
     <link rel="canonical" href="{{ canonical }}">
+    {%- include languages.html as="head" %}
     {%- if page.collection == "papers" %}
     <link rel="alternate" type="text/plain" title="Plain-text version of this page" href="{{ '/text/' | append: page.slug | append: '.txt' | absolute_url }}">
     {%- endif %}
@@ -97,9 +101,8 @@
       })();
     </script>
     {%- endif %}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Eczar:wght@400..600&family=Source+Sans+3:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    <link rel="preload" href="{{ '/fonts/source-sans-3-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ '/fonts/eczar-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ '/css/main.css' | relative_url }}?v={{ site.time | date: '%s' }}">
     <link rel="icon" href="{{ '/favicon.svg' | relative_url }}" type="image/svg+xml">
     <link rel="icon" href="{{ '/favicon-32.png' | relative_url }}" sizes="32x32" type="image/png">
@@ -114,7 +117,7 @@
 
     <!-- Open Graph -->
     <meta property="og:site_name" content="{{ site.title }}">
-    <meta property="og:locale" content="en_US">
+    <meta property="og:locale" content="{{ tongue.locale }}">
     <meta property="og:title" content="{{ full_title | escape }}">
     <meta property="og:description" content="{{ desc }}">
     <meta property="og:url" content="{{ canonical }}">
@@ -133,7 +136,7 @@
     <meta property="og:video:type" content="video/mp4">
     {%- endif %}
     <!-- Twitter -->
-    <meta name="twitter:card" content="{% if page.collection == 'papers' %}summary_large_image{% else %}summary{% endif %}">
+    <meta name="twitter:card" content="{% if page.collection == 'papers' or page.share_image %}summary_large_image{% else %}summary{% endif %}">
     <meta name="twitter:site" content="@{{ site.twitter_username }}">
     <meta name="twitter:creator" content="@{{ site.twitter_username }}">
     <meta name="twitter:title" content="{{ full_title | escape }}">
@@ -328,6 +331,43 @@
       "url": "{{ url }}"
     }
     </script>
+    {%- elsif page.lang or page.layout == "guide" %}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "{% if page.layout == 'guide' %}TechArticle{% elsif page.layout == 'start' %}CollectionPage{% else %}WebPage{% endif %}",
+      "@id": "{{ url }}",
+      "url": "{{ url }}",
+      "name": {{ page.title | jsonify }},
+      "headline": {{ page.title | jsonify }},
+      "description": {{ page.description | jsonify }},
+      "inLanguage": "{{ tongue.tag }}",
+      {%- if page.keywords %}
+      "keywords": {{ page.keywords | join: ", " | jsonify }},
+      {%- endif %}
+      {%- if page.share_image %}
+      "image": "{{ page.share_image | absolute_url }}",
+      {%- endif %}
+      {%- if page.paper %}
+      "about": { "@id": "{{ '/papers/' | append: page.paper | append: '/' | absolute_url }}#article" },
+      {%- endif %}
+      "author": { "@type": "Person", "@id": "{{ '/' | absolute_url }}#person", "name": {{ site.person.name | jsonify }}, "url": "{{ '/' | absolute_url }}" }
+    }
+    </script>
+    {%- if page.faq %}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "inLanguage": "{{ tongue.tag }}",
+      "mainEntity": [
+        {%- for item in page.faq %}
+        { "@type": "Question", "name": {{ item.q | jsonify }}, "acceptedAnswer": { "@type": "Answer", "text": {{ item.a | jsonify }} } }{% unless forloop.last %},{% endunless %}
+        {%- endfor %}
+      ]
+    }
+    </script>
+    {%- endif %}
     {%- elsif page.url == "/research/" %}
     <script type="application/ld+json">
     {
@@ -371,37 +411,44 @@
     {%- endif %}
 </head>
 <body class="{% if page.url == '/' %}is-home{% endif %}">
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">{{ t.skip | default: "Skip to content" }}</a>
     {%- if page.url == "/" %}
     <div class="forest" aria-hidden="true"></div>
     <div class="scene" id="scene" aria-hidden="true"><canvas></canvas></div>
     {%- endif %}
     <header class="site-header">
         <div class="container header-inner">
-            <a class="brand" href="{{ '/' | relative_url }}" aria-label="{{ site.title }}, home">
+            <a class="brand" href="{% if page.lang %}{{ '/' | append: page.lang | append: '/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}" aria-label="{{ site.title }}">
                 <span class="brand-mark" aria-hidden="true">NQ</span>
                 <span class="brand-name">{{ site.title }}</span>
             </a>
             <nav class="site-nav" aria-label="Main">
+                {%- if page.lang %}
+                <a href="{{ '/' | append: page.lang | append: '/#packages' | relative_url }}">{{ t.packages }}</a>
+                <a href="{{ '/' | append: page.lang | append: '/#papers' | relative_url }}">{{ t.papers }}</a>
+                {%- else %}
                 {%- for x in site.nav %}
                 {%- assign current = false %}
                 {%- if page.url == x.link %}{% assign current = true %}{% endif %}
                 {%- if x.link == "/blog/" and page.collection == "posts" %}{% assign current = true %}{% endif %}
                 <a href="{{ x.link | relative_url }}"{% if current %} aria-current="page"{% endif %}>{{ x.name }}</a>
                 {%- endfor %}
-                <button id="theme-toggle" type="button" aria-label="Switch between light and dark mode" title="Switch between light and dark mode">
+                {%- endif %}
+                {%- include languages.html as="menu" %}
+                <button id="theme-toggle" type="button" aria-label="{{ t.theme | default: 'Switch between light and dark mode' }}" title="{{ t.theme | default: 'Switch between light and dark mode' }}">
                     <svg class="theme-icon-dark" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M20.4 14.3A8.5 8.5 0 0 1 9.7 3.6a.6.6 0 0 0-.8-.7 9.7 9.7 0 1 0 12.2 12.2.6.6 0 0 0-.7-.8z"/></svg>
                     <svg class="theme-icon-light" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></g></svg>
                 </button>
             </nav>
         </div>
     </header>
+    {%- unless page.lang %}{% include languages.html as="hint" %}{% endunless %}
     <main id="main" class="container content{% if page.url != '/' %} narrow{% endif %}{% if page.is_contact == true %} contact{% endif %}">
         {{ content }}
     </main>
     <footer class="site-footer">
         <div class="container footer-inner">
-            <p>&copy; {{ site.time | date: "%Y" }} <a href="{{ site.footer_url }}">{{ site.footer_text }}</a> <span class="sep">&middot;</span> Last updated {{ site.time | date: "%B %Y" }}</p>
+            <p>&copy; {{ site.time | date: "%Y" }} <a href="{{ site.footer_url }}">{{ site.footer_text }}</a> <span class="sep">&middot;</span> {{ t.updated | default: "Last updated" }} {% assign month = t.month | default: "%B %Y" %}{{ site.time | date: month }}</p>
             <p class="footer-links">
                 <a href="https://scholar.google.com/citations?user=ZmVf8kUAAAAJ&hl=en">Scholar</a>
                 <a href="https://github.com/qureshinomaan">GitHub</a>
@@ -500,6 +547,22 @@
           if (A && !A.done) { lead = A.mode === "short" ? 300 : 1250; A.onGo = begin; } else begin();
         })();
 
+        // The language menu closes when the visitor clicks elsewhere or presses Escape. And whoever has a browser in one
+        // of the other languages gets one line that says so, until they close it.
+        (function () {
+          var m = document.querySelector(".lang-menu"), h = document.getElementById("lang-hint");
+          if (m) {
+            document.addEventListener("click", function (e) { if (m.open && !m.contains(e.target)) m.open = false; });
+            document.addEventListener("keydown", function (e) { if (e.key === "Escape" && m.open) { m.open = false; m.querySelector("summary").focus(); } });
+          }
+          if (!h) return;
+          try { if (localStorage.getItem("lang-hint") === "off") return; } catch (e) {}
+          var a = h.querySelector('a[data-lang="' + (navigator.language || "").slice(0, 2).toLowerCase() + '"]');
+          if (!a) return;
+          a.hidden = h.hidden = false;
+          h.querySelector("button").addEventListener("click", function () { h.hidden = true; try { localStorage.setItem("lang-hint", "off"); } catch (e) {} });
+        })();
+
         // Teaser clips: play only while on screen, and not at all if the visitor prefers reduced motion.
         var clips = [].slice.call(document.querySelectorAll("video[data-autoplay]"));
         var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -526,7 +589,7 @@
             var el = document.getElementById(b.getAttribute("data-copy"));
             if (!el || !navigator.clipboard) return;
             navigator.clipboard.writeText(el.textContent.trim()).then(function () {
-              var old = b.textContent; b.textContent = "Copied"; setTimeout(function () { b.textContent = old; }, 1400);
+              var old = b.textContent; b.textContent = root.getAttribute("data-copied") || "Copied"; setTimeout(function () { b.textContent = old; }, 1400);
             });
           });
         });
@@ -548,12 +611,15 @@
     </script>
     {%- elsif site.tracking_id %}
     <script>
+      // after everything else: where Google cannot be reached, the page does not wait for it
+      addEventListener('load', function () {
       (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
       (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
       m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
       })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
       ga('create', '{{ site.tracking_id }}', 'auto');
       ga('send', 'pageview');
+      });
     </script>
     {%- endif %}
 </body>

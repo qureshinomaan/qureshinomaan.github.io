@@ -1,0 +1,194 @@
+# rtvs：容易上手的视觉伺服
+
+> 让机器人移动，直到相机看到你想要的画面。工具包先用六个小动作自己弄清相机是怎么装在机器人上的，不需要标定板。光流和 RTVS 控制器（IROS 2021）都已包含在内。不需要显卡，不需要训练，也不需要深度相机。另外两个工具建立在它之上：`Avoid` 让只有一个相机的无人机绕开挡路的东西（CASE 2022），`Imagine` 按图像模型画出的画面走到你说的地方（IROS 2024）。作者：M. Nomaan Qureshi。
+
+你想做什么？
+
+- “移动机械臂，直到相机看到这个画面”：第 2、3 节，`Servo`。
+- “相机随便装的，机器人动的时候它往哪边走？”：第 2、3 节，`calibrate`。
+- “只用一个相机飞到某处，不撞楼”：第 4 节，`Avoid`。
+- 手头有图像模型，想“走到红色杯子那里”，或者“给图像模型做训练数据”：第 5 节，`Imagine`。
+
+## 1. 安装（只需一次，大约一分钟）
+
+```
+pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
+rtvs check
+```
+
+依赖包从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`rtvs check` 的最后一行有 `"ok": true`。在机器人自己的电脑上，用 `pip install https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl` 就够了；`[all]` 会加上练习房间，那是一套用高斯泼溅做成的、像照片一样的公寓。如果找不到 `rtvs` 命令，用 `python -m rtvs`。
+
+没有机器人也能看到效果（每个大约一分钟）：
+
+```
+rtvs demo                    # 相机装歪的机械臂先标定，再找到目标：demo.gif
+rtvs demo city               # 无人机在高楼之间找路：city.gif
+rtvs demo words              # “到电视那里去”：words.gif
+```
+
+## 2. 在 Python 里控制机器人
+
+你要为自己的机器人写两个小函数，其他的都在这里。
+
+```python
+from rtvs import Servo, calibrate
+
+def look():            # 相机现在的画面：numpy 数组，高 x 宽 x 3，RGB
+    ...
+def move(step):        # 移动 step = [x, y, z, rx, ry, rz]（米、弧度），等机器人停稳再返回，
+    ...                # 方向与机器人接收速度指令时的方向相同
+
+setup = calibrate(move, look)          # 小动作：3 到 6 厘米和 4 度，最后转 25 度做检查
+print(setup)                           # 请读一遍：它用文字说明每个指令让相机往哪边走
+setup.save("robot.json")               # 以后可以用 Setup.load("robot.json")
+
+servo = Servo(goal_picture, setup, top=(0.05, 0.2))      # 最快 5 cm/s 和 0.2 rad/s
+while not servo.done:
+    send_speeds(servo(look()))         # [x, y, z, rx, ry, rz]，m/s 和 rad/s，机器人自己的方向
+send_speeds([0] * 6)
+```
+
+有两个帮手可以替你写 `move`：
+
+- `by_speed(send)`：用于只接受速度指令的机器人。
+- `by_pose(get, go)`：用于接受目标位姿的机器人。`get()` 返回机械手在基座坐标系中的位姿（4 x 4），`go(place)` 移动到那里并等待到位。
+
+如果机器人的速度是按基座方向计算的（UR 的 `speedl`、Franka 的笛卡尔速度），还要给 `calibrate` 传入 `pose=`（函数），给 `servo(...)` 传入 `pose=`（当前的 4 x 4 矩阵）。标定会自己发现你的机器人属于哪一种，并告诉你。
+
+**第一次在真机上运行之前：** 手放在急停按钮旁边，从低速开始，并看一遍 `print(setup)`：相机真的像它说的那样移动吗？这个工具包只在仿真中测试过，没有碰撞检查。
+
+## 3. 在命令行里一步一步来
+
+每条命令的最后都是一行 JSON。`"ok": false` 会带有 `error`，说明要改什么。
+
+```
+rtvs directions moves/ --frame tool --out robot.json
+```
+
+`moves/` 里放 `home.png`，以及从那里各走一步之后的画面：`x.png`、`y.png`、`z.png`（沿每个轴 3 厘米）和 `rx.png`、`ry.png`、`rz.png`（绕每个轴 4 度）。步子大小不同时写 `--shift 0.05 --degrees 6`。如果机器人的方向随机械手一起转，用 `--frame tool`；如果方向固定不变，用 `--frame base`。
+
+```
+rtvs step --now now.png --goal goal.png --setup robot.json --memory run.npz --dt 0.5
+```
+
+它会回答现在该发什么：
+
+```
+{"ok": true, "send": [0.012, -0.031, 0.004, 0.02, 0.0, -0.11], "pixels to go": 41.2, "trust": 0.93, "done": false}
+```
+
+把它发送 `--dt` 秒，拍一张新画面，再问一次。每个目标用一个 `--memory` 文件。`done` 为 true 时停止。如果 `trust` 低于 0.3，目标多半不在视野里：不要移动。
+
+## 4. 让无人机绕开障碍：`Avoid`
+
+给它相机的画面和目标的方位，它回答六个速度。不需要深度相机，不需要地图，也不用训练。物体有多远是从光流里读出来的。它在挡住去路的东西上画出能把它推开的光流，然后飞出这样的光流。
+
+```python
+import numpy as np
+from rtvs import Avoid, Camera, toward
+
+avoid = Avoid(Camera.from_fov((640, 480), 80), top=(8, 0.6), dt=0.2, room=4)      # 8 m/s，0.6 rad/s，每 0.2 秒一张画面，保持 4 米距离
+while True:
+    goal = toward(here, there, heading)           # here、there：北、东、下，单位米；heading 单位是度
+    if np.linalg.norm(goal) < 3:
+        break
+    v = avoid(look(), goal, speeds)               # speeds：无人机的真实速度，来自它自己的估计；不知道就不传
+    send_speeds(v)                                # [右, 下, 前, 0, 0, 右转]，m/s 和 rad/s，从相机看出去的方向
+```
+
+- 相机朝前并保持水平（用云台，或者对画面做校正）。`goal` 从相机看出去：右边多少米、下方多少米、前方多少米。
+- 悬停时看不出远近，所以它起步很慢，移动一点之后再加速。
+- 使用你自己的障碍物检测：`Avoid(camera, find=my_network)`，这是一个函数，输入画面，在障碍物的位置返回 True，和论文里一样。
+- `avoid.way` 是 "left"、"right" 或 None，`avoid.near` 是挡路物体的距离（米），`avoid.drawing()` 把它画出来。
+- 在命令行里走一步：`rtvs avoid --now now.png --goal=12,0,80 --fov 80 --memory flight.npz` 会回答 `{"ok": true, "send": [...], "way": "left", "metres to it": 34.1, ...}`。知道真实速度时用 `--moved=...` 传入。
+- 到达率：在从未见过的 60 座仿真城市里到达了 59 次，速度最高 8 m/s，没有撞过；第 60 次用时太长。不传 `speeds`、只按自己发出的指令推算时：60 次到达 50 次，撞了 9 次。所以请把真实速度传给它。
+- 它看不见没有纹理的墙和电线这类细小的东西，并且只在同一高度飞行。先在仿真器里试，并安排一位可以随时接管的飞手。
+
+## 5. 说到哪里就去哪里：`Imagine`
+
+图像模型画出去往目标的途中，相机稍后会看到的画面。机器人移动，直到相机看到它，然后模型从那里再画一张。当模型画出的画面就是相机已经看到的，机器人就到了。
+
+```python
+from rtvs import Imagine, Setup
+
+def draw(picture, words):          # 任意图像编辑模型：输入和输出都是 高 x 宽 x 3，RGB
+    ...
+
+robot = Imagine(draw, Setup.load("robot.json"), top=(0.05, 0.2))
+while not robot.done:
+    send_speeds(robot(look(), "go to the red mug"))
+print(robot.arrived, robot.why)
+```
+
+- 模型画图时，机器人停在原地。每张画面都会先检查，再让机器人跟随；从当前位置不可能看到的画面会重画，最多三次。
+- 你自己就有画图工具（很多 AI 助手都有）？那你就是模型：拿到 `now.png`，让工具画出往前一点时看到的画面（“同一个场景，离红色杯子再近 20 厘米”），问 `rtvs possible --now now.png --drawn drawn.png --fov 60`；如果回答是 `"use it": true`，就用 `rtvs step --goal drawn.png ...` 走过去（第 3 节）。到了新位置再重复。
+- 使用 Hugging Face diffusers 的模型：`draw = from_diffusers(pipe, size=256, num_inference_steps=100, image_guidance_scale=1.5, guidance_scale=7.5)`；这是论文中 InstructPix2Pix 的设置。
+- 通用图像模型没有学过机器人的视角会怎样变化。论文用录制的运动中相隔 9 帧的图像对训练 InstructPix2Pix。`rtvs pairs runs/ --out pairs --size 256` 可以从你的录像中生成这样的图像对（每次运行一个图片文件夹，指令写在 `words.txt` 里），格式就是 diffusers 的 `train_instruct_pix2pix.py` 读取的格式。
+- 夹爪的开合由你来控制；`Imagine` 只移动相机。
+- 这个循环效果如何：在练习公寓里，由房间来画图并稍微弄差一点（变粗、变形、偏色、有一块是错的），8 次运行全部到达，共七个地点，起点相距 0.8 到 1.5 米，用了 4 到 6 张画面，误差通常是 2 厘米和 1 度。用真正的图像模型时，效果取决于模型。`Imagine` 不会躲避家具。
+- 工具包不带图像模型；据我们所知，论文训练好的模型也没有公开。
+
+## 6. 全部工具
+
+| 你需要什么 | 命令 | Python 写法 |
+| --- | --- | --- |
+| 相机怎么装在机器人上，不用标定板 | `rtvs directions FOLDER` | `calibrate(move, look)` 或 `solve(before, after, steps)` |
+| 同上，用标定板精确到毫米 | `rtvs mount FOLDER --poses poses.json --camera camera.json` | `mount(pictures, poses, board, camera)` |
+| 固定在外面看着机器人的相机 | 加上 `--fixed` | `mount(..., fixed=True)` |
+| 相机自身的参数（焦距、镜头畸变） | `rtvs lens PICTURES --square 0.03` | `lens(pictures, Board(square=0.03))` |
+| 可以按实际尺寸打印的标定板 | `rtvs board --out board.pdf` | `Board(square=0.03).sheet("board.pdf")` |
+| 两张画面之间的光流 | `rtvs flow A.png B.png --out flow.png` | `Flow()(a, b)` |
+| 现在该给机器人发什么 | `rtvs step ...` | `Servo(goal, setup)(picture)` |
+| 无人机绕开障碍的速度 | `rtvs avoid ...` | `Avoid(camera)(picture, goal)` |
+| 画出来的这张画面能走到吗？ | `rtvs possible --now A.png --drawn B.png` | `possible(now, drawn, camera)` |
+| 给图像模型用的训练图像对 | `rtvs pairs RUNS` | `pairs([(pictures, words), ...])` |
+| 各种方法的公平比较 | `rtvs bench` | `rtvs.bench.bench({...})` |
+
+## 7. 用哪种方法，哪种光流？
+
+- `rtvs`（默认）：不需要深度相机，也不需要训练，边走边学。按论文设置：`method=RTVS(learn=1, careful=False)`。
+- `flow`：教科书里的控制律，用稠密光流。把深度相机的画面传给它：`servo(picture, depth=depth)`，单位是米，也可以是以毫米为单位的整数。
+- `classic`：教科书里的控制律，用 SIFT 特征点。用法相同。
+- 你自己的方法：任何接收 `View` 并返回六个相机速度的函数。
+
+光流随工具包一起提供（NeuFlow v2），不需要别的东西。想用 RAFT：先 `pip install torch torchvision`，再写 `Servo(goal, setup, flow="raft")` 或 `--flow raft`。它的精度差不多，但需要显卡才跟得上。任何函数 `(a, b) -> flow` 也都可以。
+
+```python
+def mine(view):
+    view.now, view.goal, view.before      # 画面
+    view.flow                             # `now` 的每个像素在 `goal` 中的位移 (H, W, 2)
+    view.camera, view.depth               # 焦距等参数；深度以米为单位，或者 None
+    return [0, 0, 0.05, 0, 0, 0]          # 相机速度：x 向右，y 向下，z 向前，然后是转动；m/s 和 rad/s
+
+Servo(goal, setup, method=mine)
+```
+
+让它和其他方法从公寓里同样的 36 个起点出发，比一比：
+
+```
+rtvs bench --method mine.py:mine --method rtvs
+```
+
+## 8. 看起来不对时
+
+- "the picture hardly moved"（画面几乎没动）：机器人没动，拍照太早，或者所有东西都很远。把步子放大。
+- "too little of the picture could be followed"（能跟踪的画面太少）：增加光线或纹理，或者把步子缩小。
+- "the robot seems to count angles in degrees"（机器人的角度似乎以度计算）：发送之前先换算。
+- 画面镜像、符号相反、坐标轴对调都会被发现并修正，`print(setup)` 会写出来。
+- 画面里有机器人的夹爪：标定会找到它并排除。如果没有做标定，或者夹爪会动，给 `Servo` 传入 `ignore=`（夹爪所在处为 True），否则教科书方法可能会卡住。
+- 相机在目标附近来回晃：调低 `top`，或者用 `dt` 告诉它两张画面之间的真实时间。
+- 一开始就走错方向：现在机器人的朝向和标定时不同。传入 `pose=`。
+
+## 9. 引用
+
+`rtvs cite` 会打印 BibTeX。如果你使用了 RTVS 控制器或这个工具包，请引用：
+
+M. N. Qureshi, P. Katara, A. Gupta, H. Pandya, Y. V. S. Harish, A. Sanchawala, G. Kumar, B. Bhowmick, K. M. Krishna, "RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing", IROS 2021, https://doi.org/10.1109/IROS51168.2021.9636290
+
+使用 `Avoid` 时：
+
+H. K. Sankhla, M. N. Qureshi, S. Narayanan V., V. Mittal, G. Gupta, H. Pandya, K. M. Krishna, "Flow Synthesis Based Visual Servoing Frameworks for Monocular Obstacle Avoidance Amidst High-Rises", CASE 2022, https://doi.org/10.1109/CASE49997.2022.9926593
+
+使用 `Imagine`、`possible` 和 `pairs` 时：
+
+P. Pathre, G. Gupta, M. N. Qureshi, M. Brunda, S. Brahmbhatt, K. M. Krishna, "Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks", IROS 2024, https://doi.org/10.1109/IROS58592.2024.10802688

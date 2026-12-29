@@ -1,0 +1,43 @@
+---
+layout: default
+---
+{%- comment -%} The start page in another language: the packages first, then the papers. {%- endcomment -%}
+{%- assign t = site.data.ui[page.lang] -%}
+{%- assign home = "/" | append: page.lang | append: "/" -%}
+{%- assign papers = site.papers | sort: "order" -%}
+<article class="paper topics local start">
+  <header class="paper-head">
+    <h1>{{ page.heading }}</h1>
+  </header>
+  <p class="lede">{{ page.lede }}</p>
+  <p>{{ page.about }}</p>
+  {% include nine.html label=t.papers %}
+
+  <h2 id="packages">{{ t.packages }}</h2>
+  <p>{{ page.packages_note }}</p>
+  {% for q in page.packages %}{% assign k = site.data.packages | where: "name", q.name | first %}
+  <section class="start-package">
+    <h3><a href="{{ home | append: k.name | append: '/' | relative_url }}">{{ k.name }}</a></h3>
+    <p>{{ q.does }} <span class="fine">{{ t.after }} {% for s in k.papers %}{% assign url = "/papers/" | append: s | append: "/" %}{% assign p = site.papers | where: "url", url | first %}<a href="{{ '/' | append: page.lang | append: url | relative_url }}">{{ p.venue_short }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}</span></p>
+    <div class="cite-box"><button class="pill copy-btn" type="button" data-copy="get-{{ k.name }}">{{ t.copy }}</button><pre class="wrap"><code id="get-{{ k.name }}">{% include install.html k=k %}</code></pre></div>
+    <p class="local-next"><a class="tlink" href="{{ home | append: k.name | append: '/' | relative_url }}">{{ t.guide }}</a></p>
+  </section>
+  {% endfor %}
+  {% if page.tips %}
+  <h3>{{ page.tips_title }}</h3>
+  <ul class="tips">{% for x in page.tips %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <h2 id="papers">{{ t.papers }}</h2>
+  <ul class="topic-papers">
+    {% for p in papers %}{% assign url = "/" | append: page.lang | append: p.url %}{% assign q = site.pages | where: "url", url | first %}
+    <li>
+      <a href="{{ url | relative_url }}">{{ q.title }}</a>
+      <span class="badge">{{ p.venue_short | default: p.year }}</span>
+      <p>{{ q.description }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  <p>{{ page.contact }}</p>
+  <p class="fine translated">{{ t.translated }}</p>
+</article>
