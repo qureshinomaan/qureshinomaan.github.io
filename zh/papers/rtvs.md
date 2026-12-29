@@ -4,8 +4,8 @@ lang: "zh"
 paper: "rtvs"
 order: 9
 permalink: "/zh/papers/rtvs/"
-title: "RTVS：用于实时视觉伺服的轻量级可微MPC 框架"
-breaks: "RTVS：|用于实时视觉伺服的|轻量级可微|MPC 框架"
+title: "RTVS：用于实时视觉伺服的轻量级可微 MPC 框架"
+breaks: "RTVS：|用于实时视觉伺服的|轻量级可微 |MPC 框架"
 description: "RTVS 让机器人一直移动，直到相机看到你想要的画面。它预测每一种相机运动会产生怎样的光流，再选出通向目标图像的那一种，在仿真中连同光流计算达到 10.52 Hz。IROS 2021。"
 keywords:
 - "视觉伺服"

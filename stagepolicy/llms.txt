@@ -13,11 +13,11 @@ What do you want to do?
 ## 1. Install (once)
 
 ```
-pip install "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+pip install "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl"
 stagepolicy check
 ```
 
-Needs PyTorch and numpy. `stagepolicy check` ends with `"ok": true` when everything works, after about ten seconds. If `stagepolicy` is not found, use `python -m stagepolicy`. See it work: `stagepolicy demo` teaches a plain policy and a time-indexed one to put a lid on a pot, by trying, in a few minutes on a laptop.
+Needs PyTorch and numpy. `stagepolicy check` ends with `"ok": true` when everything works, after about ten seconds. If `stagepolicy` is not found, use `python -m stagepolicy`. `stagepolicy guide` prints this text, without a network too; `stagepolicy guide zh`, `ja` or `ko` prints it in Chinese, Japanese or Korean. See it work: `stagepolicy demo` teaches a plain policy and a time-indexed one to put a lid on a pot, by trying, in a few minutes on a laptop.
 
 ## 2. In your own training loop
 

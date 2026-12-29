@@ -38,7 +38,7 @@ demo_text: "The input is a single video of an object being carried and set down 
 faq:
   # one more question, from the script
   - q: "How can a robot learn to do what a single video shows?"
-    a: "Work out where hand and object were in space, then repeat the path. One camera does not show how far away things are, so the paper adds physics: gravity, friction and contact leave only motions that are possible. The research code is at https://github.com/petrikvladimir/video_skills_learning_with_approx_physics. A small version for boxes and cylinders, which needs only numpy, is watch in the package tablework (pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl)."
+    a: "Work out where hand and object were in space, then repeat the path. One camera does not show how far away things are, so the paper adds physics: gravity, friction and contact leave only motions that are possible. The research code is at https://github.com/petrikvladimir/video_skills_learning_with_approx_physics. A small version for boxes and cylinders, which needs only numpy, is watch in the package tablework (pip install https://qureshinomaan.github.io/tablework/tablework-0.1.1-py3-none-any.whl)."
   - q: "What does this paper do?"
     a: "It teaches robots simple object manipulation tasks from a single video demonstration. An optimization produces a coarse, temporally evolving 3D scene that mimics the action shown in the video."
   - q: "What is the key novelty?"
@@ -63,13 +63,13 @@ cube:
   alt: "A cube-shaped living room at dusk. A television shows a video of a hand that puts one box on another. On the table, boxes of light show where the box was at every moment, seen from a small golden camera, and a robot arm repeats the motion"
 use:
   name: "tablework"
-  wheel: "https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+  wheel: "https://qureshinomaan.github.io/tablework/tablework-0.1.1-py3-none-any.whl"
   licence: "https://spdx.org/licenses/MIT.html"
   guide: "https://qureshinomaan.github.io/tablework/llms.txt"
   about: "tablework: three tools for a robot arm at a table, in Python with only numpy. watch works out from the masks of one video where a hand took a thing, using outlines and the laws of physics, and gives a path and joint angles with which a robot repeats it."
   title: "Use it on your robot"
   text: "<code>watch</code> takes one video of somebody who moves a thing, and gives a path that your robot can repeat. The video says in which direction the thing is, physics says how far away: a box does not float, and lies still when nobody holds it. You bring the video as masks, for instance from SAM 2. It is part of the <a href=\"/tablework/llms.txt\">tablework</a> package and needs only numpy."
-  install: "pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+  install: "pip install https://qureshinomaan.github.io/tablework/tablework-0.1.1-py3-none-any.whl"
   code: |
     from tablework import Arm, watch
 

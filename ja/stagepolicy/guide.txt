@@ -13,11 +13,11 @@
 ## 1. インストール（1 回だけ）
 
 ```
-pip install "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+pip install "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl"
 stagepolicy check
 ```
 
-PyTorch と numpy が必要です。うまくいけば、`stagepolicy check` は 10 秒ほどで、最後に `"ok": true` と出します。`stagepolicy` が見つからないときは `python -m stagepolicy` を使ってください。動きを見るには：`stagepolicy demo` は、普通の方策と時間インデックス付きの方策に、鍋にふたをすることを試行錯誤で覚えさせます。ノートパソコンで数分です。
+PyTorch と numpy が必要です。うまくいけば、`stagepolicy check` は 10 秒ほどで、最後に `"ok": true` と出します。`stagepolicy` が見つからないときは `python -m stagepolicy` を使ってください。`stagepolicy guide ja` と打つと、このガイドがネットなしでも読めます。動きを見るには：`stagepolicy demo` は、普通の方策と時間インデックス付きの方策に、鍋にふたをすることを試行錯誤で覚えさせます。ノートパソコンで数分です。
 
 ## 2. 自分の学習ループで使う
 

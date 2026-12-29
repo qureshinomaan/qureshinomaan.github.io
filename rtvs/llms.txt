@@ -10,7 +10,7 @@
 
 ## The package: for robots
 
-    pip install "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
+    pip install "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.1-py3-none-any.whl"
     rtvs check      # ends with "ok": true
     rtvs guide      # everything an agent needs, in one page
     rtvs demo       # see it work without a robot

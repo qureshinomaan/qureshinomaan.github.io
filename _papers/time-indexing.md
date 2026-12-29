@@ -35,7 +35,7 @@ demo_text: "A standard policy has one output head that must represent every skil
 faq:
   # one more question, from the script
   - q: "Why does PPO get stuck half-way in a manipulation task with several stages?"
-    a: "One network has to do quite different things one after the other, and has to find out by itself when to switch. The paper gives the policy several heads and lets the time decide which one acts. In Python: TimeIndexed in the package stagepolicy, an ordinary PyTorch module that also works with Stable-Baselines3 (pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl)."
+    a: "One network has to do quite different things one after the other, and has to find out by itself when to switch. The paper gives the policy several heads and lets the time decide which one acts. In Python: TimeIndexed in the package stagepolicy, an ordinary PyTorch module that also works with Stable-Baselines3 (pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl)."
   - q: "What is the idea of time-indexing as an inductive bias?"
     a: "The policy has several action heads and executes them sequentially, each for a fixed duration, instead of using a single output head for the whole task. This lets each head learn one primitive skill such as reaching or grasping."
   - q: "Why not use a single output head?"
@@ -58,13 +58,13 @@ cube:
   alt: "A cube-shaped courtyard at dusk with a robot arm at a round table that is also a clock with three coloured parts. A bright hand shows the time and with it which head of the policy acts: the first fetches a lid, the second puts it on a clay pot, the third brings the arm home"
 use:
   name: "stagepolicy"
-  wheel: "https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+  wheel: "https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl"
   licence: "https://spdx.org/licenses/MIT.html"
   guide: "https://qureshinomaan.github.io/stagepolicy/llms.txt"
   about: "stagepolicy: policies for manipulation tasks with stages, as PyTorch modules. TimeIndexed is a policy network with several heads, and the time decides which one acts. With PPO, learning from demonstrations, a Stable-Baselines3 policy and four small practice tasks."
   title: "Use it in your training"
   text: "<code>TimeIndexed</code> is an ordinary PyTorch module with several heads, and the time picks the one that acts. Everything else in your training loop stays as it is. It is part of the <a href=\"/stagepolicy/llms.txt\">stagepolicy</a> package, together with PPO, learning from demonstrations and four small practice tasks."
-  install: "pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+  install: "pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl"
   code: |
     from stagepolicy import TimeIndexed
 

@@ -13,11 +13,11 @@
 ## 1. 설치 (한 번만)
 
 ```
-pip install "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+pip install "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl"
 stagepolicy check
 ```
 
-PyTorch와 numpy가 필요합니다. 모두 잘 되면 `stagepolicy check`가 10초쯤 뒤 마지막에 `"ok": true`를 냅니다. `stagepolicy`를 찾을 수 없으면 `python -m stagepolicy`를 쓰세요. 동작을 보려면 `stagepolicy demo`를 실행하세요. 보통 정책과 시간 인덱싱 정책이 냄비에 뚜껑 덮는 법을 시행착오로 배웁니다. 노트북에서 몇 분이면 됩니다.
+PyTorch와 numpy가 필요합니다. 모두 잘 되면 `stagepolicy check`가 10초쯤 뒤 마지막에 `"ok": true`를 냅니다. `stagepolicy`를 찾을 수 없으면 `python -m stagepolicy`를 쓰세요. `stagepolicy guide ko`를 실행하면 이 가이드를 인터넷 없이도 읽을 수 있습니다. 동작을 보려면 `stagepolicy demo`를 실행하세요. 보통 정책과 시간 인덱싱 정책이 냄비에 뚜껑 덮는 법을 시행착오로 배웁니다. 노트북에서 몇 분이면 됩니다.
 
 ## 2. 내 학습 반복문에서 쓰기
 

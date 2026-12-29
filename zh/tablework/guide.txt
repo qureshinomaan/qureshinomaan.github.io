@@ -13,11 +13,11 @@
 ## 1. 安装（只需一次，几秒钟）
 
 ```
-pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "tablework[all] @ https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "tablework[all] @ https://qureshinomaan.github.io/tablework/tablework-0.1.1-py3-none-any.whl"
 tablework check
 ```
 
-依赖包从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`tablework check` 的最后一行有 `"ok": true`。不加 `[all]` 就没有 .png 图片和练习桌面，其他功能都正常。如果找不到 `tablework` 命令，用 `python -m tablework`。
+依赖包从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`tablework check` 的最后一行有 `"ok": true`。不加 `[all]` 就没有 .png 图片和练习桌面，其他功能都正常。如果找不到 `tablework` 命令，用 `python -m tablework`。`tablework guide zh` 会打印这份指南，没有网络也能读。
 
 没有机器人也能看到效果（每个几秒钟）：
 
