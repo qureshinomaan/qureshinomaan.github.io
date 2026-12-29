@@ -1,0 +1,172 @@
+# tablework: 탁상용 로봇 팔을 위한 세 가지 도구
+
+> 무엇부터 집을지, 다른 물건 뒤에 있는 것을 어떻게 꺼낼지, 영상에 나온 대로 어떻게 할지 알려 줍니다. `order`는 로봇의 관절이 가장 적게 움직이는 픽 앤 플레이스 순서를, 멈추는 자리마다의 관절 각도와 함께 찾습니다(IJCNN 2023). `Push`는 물건을 쳐서 탁자 위로 미끄러뜨리며 앞을 막는 것을 피해 옮기고, 칠 때마다 얼마나 미끄러지는지 배웁니다(CASE 2023). `watch`는 영상 하나에서 손이 물건을 어디로 가져갔는지 알아내고, 로봇이 따라 할 수 있는 경로를 줍니다(IROS 2022). numpy만 있으면 됩니다. 학습도, GPU도, 시뮬레이터도 필요 없습니다. 만든 사람: M. Nomaan Qureshi. 논문은 공저자들과 함께 쓴 것입니다.
+
+무엇을 하고 싶으세요?
+
+- “이 열 가지를 최대한 빨리 치우고 싶다”, “어떤 순서로?”: 2절, `order`.
+- “탁자를 비워 통에 담되 한 번에 두 개씩”: 2절, `order(..., bin=, carry=2)`.
+- “손을 그곳에 가져가는 관절 각도는?”: 3절, `Arm`.
+- “머그잔이 너무 넓어 못 잡거나 다른 것 뒤에 있다. 저쪽으로 밀고 싶다”: 4절, `Push`.
+- “누군가 상자를 다른 상자 위에 올리는 영상이 있다. 똑같이 하게 하고 싶다”: 5절, `watch`.
+
+## 1. 설치 (한 번만, 몇 초)
+
+```
+pip install "tablework[all] @ https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+tablework check
+```
+
+모두 잘 되면 `tablework check`의 마지막에 `"ok": true`가 나옵니다. `[all]`이 없으면 .png 그림과 연습용 탁자가 빠지고, 나머지는 모두 됩니다. `tablework`를 찾을 수 없으면 `python -m tablework`를 쓰세요.
+
+로봇 없이도 동작을 볼 수 있습니다(각각 몇 초):
+
+```
+tablework demo push          # 시뮬레이션 탁자에서 물건이 다른 것을 피해 미끄러진다: push.gif
+tablework demo order         # 같은 물건 열 개를 두 가지 순서로: order.png
+tablework demo watch         # 합성 영상과, 그 안에서 물건이 있던 자리: watch.png
+```
+
+## 2. 무엇부터 집을까? `order`
+
+손에게는 가까운 두 자리도 관절에게는 멀 수 있습니다. `order`는 관절이 움직이는 양을 셉니다. 멈추는 자리마다 여러 자세를 살펴보고, 가장 좋은 순서와 가장 좋은 자세를 함께 찾습니다.
+
+```python
+from tablework import order
+
+jobs = [([0.45, 0.20, 0.12], [0.50, -0.30, 0.12]),      # (집을 자리, 놓을 자리): x, y, z, 미터, 로봇 베이스 좌표계
+        ([0.30, -0.35, 0.12], [0.60, 0.20, 0.12]),       # 두 손가락 사이의 점. 손은 아래를 향한다
+        ([0.55, 0.35, 0.12], [0.35, -0.15, 0.12])]
+
+plan = order("ur5e", jobs)
+print(plan)                 # order [2, 1, 0]: the joints travel ... rad, ... s at full speed; the usual way ... rad, ... s
+plan.order                  # 어떤 작업을 몇 번째에 할지
+plan.stops, plan.joints     # 집을 자리와 놓을 자리를 차례로, 그곳의 관절 각도(라디안)와 함께
+plan.picture("ur5e").save("plan.png")      # 눈으로 확인: 로봇의 x와 y 방향도 그려져 있다
+```
+
+- 들어 있는 팔: `franka`(Panda), `ur5e`, `xarm7`, `gen3`. 각자 제어기의 베이스 좌표계를 쓰며, 나사로 고정한 면이 z = 0입니다. UR5e에서는 티치 펜던트에 “베이스”로 표시되는 것입니다. ROS의 `base_link`와는 180도 돌아가 있습니다. 내 팔을 쓰려면 3절을 보세요.
+- “손”은 어디를 말하나? 두 손가락 사이의 점입니다. `franka`는 Franka Hand 기준(플랜지에서 0.1034 m), `ur5e`는 플랜지에서 0.16 m, `xarm7`은 자체 그리퍼 기준(0.172 m), `gen3`는 플랜지 자체입니다. 다른 그리퍼라면: `Arm("ur5e", tool=0.145)`, `--tool 0.145`.
+- 모두 한 통에, 한 번에 두 개씩: `order(arm, picks, bin=[0.1, 0.5, 0.25], carry=2)`. 이때 `plan.order`는 왕복별 목록입니다.
+- 로봇이 홈 자세가 아닐 때: `start=[...]`, 관절 각도(라디안).
+- 손의 위치만 정하고 아래를 향하지 않아도 될 때: `down=False`.
+- 열한 개까지는 모든 순서 가운데 가장 좋은 것을 0.5초 안에 찾습니다. 더 많으면 논문처럼 관절 거리를 배운 작은 네트워크가 권하는 순서에서 시작해 고쳐 나갑니다. 25개면 몇 초 걸립니다.
+- `how="learned"`는 논문의 방법입니다. 네트워크의 거리로 순서를 정한 다음 관절 각도를 구합니다.
+- 명령줄: `tablework order --arm ur5e --jobs "0.45,0.2,0.12 > 0.5,-0.3,0.12; 0.3,-0.35,0.12 > 0.6,0.2,0.12" --picture plan.png`, 또는 `--jobs jobs.json`(내용은 `[[pick, place], ...]`).
+
+얼마나 줄어드나: 무작위 작업 열 개에서, 흔한 방법(손의 이동이 가장 짧은 순서로 정하고, 자리마다 가장 가까운 관절 각도를 고르는 것)보다 관절이 평균 11% 덜 움직였습니다. 4%(UR5e, 선반)에서 19%(Franka, 작업이 사방에 있을 때)까지입니다. 내 작업에 대한 비교는 `plan.usual`에 있습니다.
+
+`joints`는 멈추는 자리에서의 자세이며, 완성된 동작이 아닙니다. 그 사이는 직접 쓰는 모션 플래너로 움직이거나 `arm.over(a, b, lift=0.1)`을 쓰세요. 관절은 곧게 움직이고, 그동안 손은 올라가 넘어간 다음 다시 내려옵니다. **여기서는 길에 무엇이 있는지 아무것도 모릅니다**. 처음에는 들어 올리는 높이를 확인하고 천천히 움직이세요.
+
+## 3. 내 팔 쓰기: `Arm`
+
+```python
+from tablework import Arm, learn, order
+
+arm = Arm.load("my_robot.urdf", hand="tool0", tool=(0, 0, 0.12), home=[0, -1.57, 1.57, -1.57, -1.57, 0])
+arm.where(arm.home)[:3, 3]            # 그때 손이 있는 자리: 계속하기 전에 실제 로봇과 비교할 것
+arm.reach([0.4, 0.1, 0.2])            # 그 자리의 관절 각도, 홈 자세에 가까운 것. 다른 자세 근처는 near=
+
+learn(arm)                            # 한 번만, 1분쯤: 작업이 많을 때 쓰는 빠른 플래너
+arm.save("my_arm.json")               # 다음부터는 Arm.load("my_arm.json")
+order(arm, jobs)
+```
+
+- `hand`: URDF의 마지막 링크. `tool`: 거기서 두 손가락 사이의 점까지. 손은 `hand`의 z축 방향을 향해야 합니다. 그렇지 않으면 `tool`을 4 x 4 행렬로 넘기세요.
+- MuJoCo 파일도 됩니다: `Arm.load("robot.xml", hand="attachment_site")`, `pip install mujoco`가 필요합니다.
+- 명령줄: `tablework reach --arm ur5e --at=0.4,0.1,0.2`, `tablework learn --robot my_robot.urdf --hand tool0 --out my_arm.json`, 다른 명령에서는 `--robot my_arm.json`.
+
+## 4. 저쪽으로 밀기: `Push`
+
+너무 넓거나 납작하거나 가려져서 잡을 수 없는 물건을 위한 것입니다. 플래너는 장면을 보고 길을 찾고, 제어기는 물건만 보며 어떻게 미끄러지는지 배웁니다. 로봇이 치면, `Push`는 물건이 멈춘 자리를 보고 다음에 어디를 칠지 알려 줍니다.
+
+```python
+from tablework import Push
+
+push = Push(goal=(0.60, 0.30), obstacles=[(0.50, 0.00, 0.05), (0.45, 0.15, 0.04)], size=0.035)      # 원: x, y, 반지름. 미터
+while (s := push(where_is_it())):              # 물건의 가운데가 지금 어디 있나: x, y
+    go_above(s.start)                          # 물건 뒤쪽, 닿지 않는 자리로 간 다음 탁자 높이로 내린다
+    strike(s.direction, s.speed, s.through)    # s.speed(m/s)로 닿을 때까지 곧장 가고, s.through 미터 더 간 뒤 멈추고 올린다
+print(push.arrived, push.why)
+```
+
+- `where_is_it()`은 직접 준비합니다. 위에서 보는 카메라나 마커면 됩니다. 물건이 멈출 때까지 기다리세요. 몇 밀리미터 틀리는 것은 괜찮습니다.
+- 장애물은 다각형이어도 됩니다: `[(x, y), (x, y), (x, y), ...]`. `size`는 물건의 반지름입니다. 상자라면 대각선의 절반으로 하세요.
+- `corners=((0.25, -0.45), (0.85, 0.45))`: 물건의 가운데가 있어도 되는 범위. `tool=0.012`: 치는 도구의 반지름, 예를 들어 오므린 손가락. `top=1.6`: 로봇이 칠 수 있는 최고 속도, m/s. 낮을수록 더 여러 번 쳐야 합니다.
+- 도구는 몇 센티미터 안에 그 속도에 이르러야 합니다. 로봇이 못 하면 `top`을 낮추세요.
+- `push.picture().save("push.png")`는 보고 있는 것과 하려는 것을 그립니다.
+- 직접 만든 제어기(학습했든 아니든): `controller=`. `strike(distance) -> (speed, through)`와 `learn(speed, through, wanted, moved)`가 있는 객체이며, `tablework.Slide`가 본보기입니다.
+
+명령줄에서 한 번씩 치려면:
+
+```
+tablework push --at=0.40,-0.30 --goal=0.60,0.30 --obstacles="0.50,0.00,0.05; 0.45,0.15,0.04" --memory mug.json --picture push.png
+```
+
+다음에 칠 방법, 또는 `"done": true`와 이유로 답합니다. 새 `--at`과 같은 `--memory`로 다시 부르세요.
+
+시뮬레이션 결과: 무작위 탁자 200개에서 200번 모두 아무것도 건드리지 않고 물건을 목표까지 옮겼습니다. 보통 네 번 쳤고 오차는 5 mm였으며, 마찰과 무게는 모릅니다. 카메라가 3 mm 틀리고 치는 속도가 5% 느리거나 빠르면 200번 중 195번입니다.
+
+## 5. 영상대로 하기: `watch`
+
+카메라 한 대는 물건이 어느 방향에 있는지는 알려 주지만 얼마나 먼지는 알려 주지 않습니다. 나머지는 물리가 알려 줍니다. 물건은 떠 있지 않고, 아무도 잡고 있지 않으면 가만히 있으며, 손은 부드럽게 움직입니다.
+
+영상은 마스크로 바꿔서 줍니다. 프레임마다 손의 픽셀은 1, 옮기는 물건은 2, 다른 물건 위나 옆에 놓는다면 그 물건은 3, 나머지는 0입니다. 영상 분할 모델이면 무엇이든 됩니다. 예를 들어 SAM 2라면 한 프레임에서 손과 물건과 다른 물건을 클릭하고, 따라가게 한 다음, 프레임마다 .png 하나로 저장합니다.
+
+```python
+from tablework import Arm, Eye, watch
+
+seen = watch("masks/", size=(0.07, 0.07, 0.07), other=(0.12, 0.12, 0.06), eye=Eye(fov=66, down=40))
+print(seen)                               # picture 14: taken; lifted 9 cm, carried 31 cm; picture 47: on the other thing. ...
+seen.picture().save("seen.png")           # 눈으로 확인: 흰 윤곽선이 물건 위에 놓여야 한다
+
+way = seen.between(pick=(0.50, 0.20, 0.10), place=(0.45, -0.25, 0.16))      # 같은 동작을 로봇 앞의 두 자리 사이에서
+joints = Arm("franka").follow(way)        # 점마다의 관절 각도. 첫 점 전에 그리퍼를 닫고 마지막 점 뒤에 연다
+```
+
+- `size`: 물건의 크기(미터). 상자는 (x, y, z), 원기둥은 (지름, 높이). `other`: 다른 물건의 크기. 재거나 어림하세요. 모든 길이가 이것을 기준으로 합니다. 머그잔은 원기둥으로 보면 되고, 손잡이는 거의 영향이 없습니다.
+- `Eye(fov=, down=)`: 카메라가 가로로 얼마나 넓게 보는지(도. 휴대폰을 세로로 들면 약 50, 가로로 들면 약 65)와 얼마나 아래를 향하는지. `down`을 모르면 빼세요. 덜 정확하지만 스스로 알아냅니다.
+- `between(pick, place)`: `pick`과 `place`는 로봇 베이스 좌표계에서 손의 자리이며, 물건이 로봇 앞에 있는 곳과 옮길 곳입니다. 그 사이의 길은 맞도록 돌리고 늘입니다. `place`를 빼면 영상의 동작 그대로이며, `turn=`으로 몇 도 돌릴 수 있습니다.
+- `seen.path`는 프레임마다 물건의 가운데, `seen.first`와 `seen.last`는 집은 프레임과 놓은 프레임, `seen.onto`는 마지막에 무엇 위에 있는지, `seen.warnings`는 조심할 점입니다.
+- 카메라는 움직이지 않아야 하고, 한 물건을 한 번만 옮겨야 합니다. 물건은 똑바로 서 있다고 봅니다. 붓거나 뒤집는 동작은 이해하지 못합니다.
+- 20~100프레임이면 충분합니다. 휴대폰 영상이라면 세 프레임마다 하나씩 쓰세요.
+
+명령줄에서 색이 있는 마스크를 쓰려면:
+
+```
+tablework watch masks/ --size 0.07,0.07,0.07 --other 0.12,0.12,0.06 --fov 66 --colors "hand=0,128,0 thing=128,0,0 other=0,0,128" \
+    --pick=0.5,0.2,0.1 --place=0.45,-0.25,0.16 --arm franka --picture seen.png --out motion.json
+```
+
+얼마나 잘 되나: 가장자리가 거친 마스크의 합성 영상 200개에서 오차는 보통 4 mm, 카메라의 기울기까지 스스로 알아내야 할 때는 9 mm였고, 무엇 위에 놓았는지는 모두 맞혔습니다. 크기가 최대 10% 틀리고 렌즈 값도 틀리고 마스크가 더 나쁘면 보통 27 mm였고, 200번 중 180번 맞혔습니다. 실제 두 자리 사이에서 되풀이하면 중간에서 1~2 cm 벗어나고 양 끝은 정확합니다. 실제 영상은 지금까지 하나만 시험했습니다.
+
+## 6. 뭔가 이상할 때
+
+- "cannot bring its hand to ..."(손을 그곳으로 가져갈 수 없음): 닿지 않거나 이 팔에게는 탁자보다 낮습니다. 자리가 로봇 베이스 좌표계이고, 미터 단위이고, z가 위쪽인지 확인하세요. `plan.picture(arm)`이 x와 y를 보여 줍니다.
+- 손이 늘 같은 만큼 어긋날 때: `tool`이 틀렸습니다. 같은 관절 각도에서 `arm.where(q)`와 로봇이 표시하는 값을 비교하세요.
+- "the goal is too close to an obstacle or to the edge of the table"(목표가 장애물이나 탁자 가장자리에 너무 가까움): `gap`을 줄이거나 `corners`를 바깥으로 넓히세요.
+- "nothing to strike"(칠 수 없음): 무언가가 막아 도구가 물건 뒤로 갈 수 없습니다. 치우거나, 먼저 다른 자리에서 미세요.
+- 물건이 늘 너무 멀리 가거나 못 미칠 때: 닿는 순간의 속도가 요청한 것과 다릅니다. 로봇이 실제로 어떻게 움직이는지 확인하세요.
+- 한쪽으로 휠 때: 도구가 한가운데를 치지 않습니다. 몇 도까지는 스스로 배웁니다.
+- `watch`가 윤곽선이 맞지 않는다고 할 때: 크기가 틀렸거나 마스크가 다른 것을 가리킵니다. `seen.picture()`를 보세요.
+- "cannot follow this way"(이 길을 따라갈 수 없음): 집을 자리나 놓을 자리가 너무 멀거나 낮습니다. 먼저 `arm.reach(pick)`과 `arm.reach(place)`를 해 보세요.
+
+## 7. 여기에 없는 것
+
+팔의 충돌 검사, 화면 분할, 잡는 자세 계획이 없고, `arm.over` 말고는 자리 사이의 동작도 없습니다. 세 논문을 따라 새로 쓴 것이며, 시뮬레이션에서 시험했고 로봇에서는 시험하지 않았습니다. 논문과 다른 점: `order`는 순서와 관절 각도를 함께 고르지만, 논문은 먼저 학습한 거리로 순서를 정합니다(여기서는 `how="learned"`). 논문의 밀기 제어기는 강화학습으로 학습했고, 여기 있는 제어기는 스스로 친 결과에서 숫자 두 개를 배웁니다. `watch`는 상자와 원기둥의 윤곽선을 비교하지만, 논문은 장면을 렌더링하고, 미분 방정식으로 손과 물건을 움직이며, 크기까지 찾아냅니다. 그 논문 저자들의 코드: https://github.com/petrikvladimir/video_skills_learning_with_approx_physics
+
+## 8. 인용
+
+`tablework cite`는 BibTeX를 출력합니다.
+
+`order`를 썼다면:
+
+P. Thakur, M. N. Qureshi, A. K. Singh, Y. V. S. Harish, P. Katara, H. Masnavi, K. M. Krishna, B. Bhowmick, "Learning Arc-Length Value Function for Fast Time-Optimal Pick and Place Sequence Planning and Execution", IJCNN 2023, https://doi.org/10.1109/IJCNN54540.2023.10191434
+
+`Push`를 썼다면:
+
+V. R. Mandadi, K. Saha, D. Guhathakurta, M. N. Qureshi, A. Agarwal, B. Sen, D. Das, B. Bhowmick, A. Singh, M. Krishna, "Disentangling Planning and Control for Non-Prehensile Tabletop Manipulation", CASE 2023, https://doi.org/10.1109/CASE56687.2023.10260462
+
+`watch`를 썼다면:
+
+V. Petrik, M. N. Qureshi, J. Sivic, M. Tapaswi, "Learning Object Manipulation Skills from Video via Approximate Differentiable Physics", IROS 2022, https://doi.org/10.1109/IROS47612.2022.9982084

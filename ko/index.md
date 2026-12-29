@@ -1,0 +1,23 @@
+---
+layout: "start"
+lang: "ko"
+permalink: "/ko/"
+title: "로봇 논문과 바로 쓰는 파이썬 패키지 — 비주얼 서보잉, 가우시안 스플래팅, 로봇 매니퓰레이션"
+heading: "로봇 논문과 바로 쓰는 패키지"
+description: "Nomaan Qureshi의 로봇 연구와 오픈소스 도구. 비주얼 서보잉, 핸드-아이 캘리브레이션, 드론 장애물 회피, 가우시안 스플래팅(3DGS) 기반 Sim-to-Real, 로봇 팔의 픽 앤 플레이스. 모든 패키지는 한 줄로 설치되고 GPU가 필요 없으며 한국어 가이드가 있습니다."
+share_image: "/cubes/nine-share.jpg"
+last_modified_at: "2026-12-29"
+lede: "논문마다 바로 쓸 수 있는 파이썬 패키지가 있습니다. 한 줄로 설치되고, GPU가 필요 없으며, 한국어 가이드가 있습니다."
+about: "Nomaan Qureshi는 <a href=\"https://skild.ai\">Skild AI</a>의 리서치 엔지니어로, 로봇 매니퓰레이션과 로봇 학습, Sim-to-Real을 연구합니다. 카네기멜런대학교에서 로봇공학 석사 학위를 받았고, 학부는 인도의 IIIT Hyderabad를 졸업했습니다."
+packages_note: "하고 싶은 일부터 골라 보세요. 모든 패키지에 한국어 전체 가이드가 있고, 코딩 에이전트에 넘길 수 있는 텍스트 버전도 있습니다."
+packages:
+- name: "rtvs"
+  does: "카메라에 원하는 장면이 보일 때까지 로봇을 움직입니다. 카메라가 어떻게 달려 있는지는 스스로 알아냅니다. 드론이 장애물을 피해 날게 하거나, 말로 가리킨 곳으로 가게 할 수도 있습니다."
+- name: "tablework"
+  does: "탁상용 로봇 팔을 위한 세 가지 도구입니다. 무엇부터 집을지, 다른 물건을 피해 어떻게 밀지, 영상에 나온 동작을 어떻게 따라 할지 알려 줍니다."
+- name: "stagepolicy"
+  does: "다가가기, 잡기, 옮기기, 놓기처럼 단계가 있는 작업을 위한 정책 네트워크입니다. PyTorch와 Stable-Baselines3에서 씁니다."
+- name: "splatsim"
+  does: "가우시안 스플랫으로 만든 로봇이 물리 시뮬레이션에 따라 움직이고, 사진 같은 학습 데이터를 만들어 냅니다."
+contact: "질문이나 공동 연구 제안은 <a href=\"mailto:nqafzal@gmail.com\">nqafzal@gmail.com</a>으로 보내 주세요. 영어로 써 주시면 가장 좋습니다."
+---

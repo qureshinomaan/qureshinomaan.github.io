@@ -1,0 +1,23 @@
+---
+layout: "start"
+lang: "ja"
+permalink: "/ja/"
+title: "ロボット論文とすぐ使える Python パッケージ：ビジュアルサーボ、ガウシアンスプラッティング、マニピュレーション"
+heading: "ロボット論文と、すぐ使えるパッケージ"
+description: "Nomaan Qureshi のロボット研究とオープンソースツール。ビジュアルサーボ、ハンドアイキャリブレーション、ドローンの障害物回避、ガウシアンスプラッティング（3DGS）による Sim-to-Real、ロボットアームのピックアンドプレース。どのパッケージも 1 行でインストールでき、GPU は不要で、日本語ガイドがあります。"
+share_image: "/cubes/nine-share.jpg"
+last_modified_at: "2026-12-29"
+lede: "どの論文にも、すぐに使える Python パッケージがあります。1 行でインストールでき、GPU は不要。ガイドは日本語で読めます。"
+about: "Nomaan Qureshi は <a href=\"https://skild.ai\">Skild AI</a> のリサーチエンジニアです。ロボットマニピュレーション、ロボット学習、Sim-to-Real を研究しています。カーネギーメロン大学でロボティクスの修士号を取得し、学部はインドの IIIT Hyderabad を卒業しました。"
+packages_note: "やりたいことから選んでください。どのパッケージにも日本語の完全なガイドと、コーディングエージェントに渡せるテキスト版があります。"
+packages:
+- name: "rtvs"
+  does: "カメラに目的の画像が映るまでロボットを動かします。カメラの取り付け方は自動で調べます。ドローンに障害物をよけさせたり、言葉で指定した場所へ行かせたりもできます。"
+- name: "tablework"
+  does: "卓上のロボットアームのための 3 つの道具です。どれから取るか、物をよけながらどう押すか、動画と同じ動きをどう再現するか。"
+- name: "stagepolicy"
+  does: "つかむ、運ぶ、放すといった段階のあるタスクのための方策ネットワークです。PyTorch と Stable-Baselines3 で使えます。"
+- name: "splatsim"
+  does: "ガウシアンスプラットでできたロボットが物理シミュレーションどおりに動き、写真のような学習データを作ります。"
+contact: "ご質問や共同研究のご相談は <a href=\"mailto:nqafzal@gmail.com\">nqafzal@gmail.com</a> までお送りください（英語だと助かります）。"
+---
