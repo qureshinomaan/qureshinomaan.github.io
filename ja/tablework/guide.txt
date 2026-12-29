@@ -1,0 +1,172 @@
+# tablework：卓上のロボットアームのための 3 つの道具
+
+> どれから取るか、ほかの物の後ろにある物をどう出すか、動画と同じことをどうやるか。`order` は、関節の動きが最も少なくなるピックアンドプレースの順序を、それぞれの位置での関節角と一緒に求めます（IJCNN 2023）。`Push` は、物を打って机の上を滑らせ、行く手の障害物をよけながら運びます。打つたびに、どれだけ滑るかを学びます（CASE 2023）。`watch` は、1 本の動画から、手が物をどこへ運んだかを求め、ロボットが再現できる軌道を出します（IROS 2022）。必要なのは numpy だけです。学習も GPU もシミュレータも要りません。作者：M. Nomaan Qureshi。論文は共著者との共同研究です。
+
+何をしたいですか？
+
+- 「この 10 個をできるだけ早く片づけたい」「どの順序がいい？」：第 2 節、`order`。
+- 「机の上の物を全部箱へ、一度に 2 つずつ」：第 2 節、`order(..., bin=, carry=2)`。
+- 「手先をそこへ持っていく関節角は？」：第 3 節、`Arm`。
+- 「マグカップが大きくてつかめない、またはほかの物の後ろにある。あそこまで押したい」：第 4 節、`Push`。
+- 「箱を別の箱の上に置く動画がある。同じことをさせたい」：第 5 節、`watch`。
+
+## 1. インストール（1 回だけ、数秒）
+
+```
+pip install "tablework[all] @ https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+tablework check
+```
+
+うまくいけば、`tablework check` の最後に `"ok": true` と出ます。`[all]` を付けないと .png の画像と練習用の机はありませんが、ほかはすべて動きます。`tablework` が見つからないときは `python -m tablework` を使ってください。
+
+ロボットがなくても動きを見られます（それぞれ数秒）：
+
+```
+tablework demo push          # シミュレーションの机で、物がほかの物をよけて滑る：push.gif
+tablework demo order         # 同じ 10 個を 2 通りの順序で：order.png
+tablework demo watch         # 合成した動画と、その中で物がどこにあったか：watch.png
+```
+
+## 2. どれから取るか：`order`
+
+手先にとって近い 2 点でも、関節にとっては遠いことがあります。`order` は関節の動きを数えます。それぞれの位置で複数の姿勢を考え、一番良い順序と一番良い姿勢を同時に求めます。
+
+```python
+from tablework import order
+
+jobs = [([0.45, 0.20, 0.12], [0.50, -0.30, 0.12]),      # （取る位置, 置く位置）：x, y, z、メートル、ロボットのベース座標系
+        ([0.30, -0.35, 0.12], [0.60, 0.20, 0.12]),       # 指と指の間の点。手先は下向き
+        ([0.55, 0.35, 0.12], [0.35, -0.15, 0.12])]
+
+plan = order("ur5e", jobs)
+print(plan)                 # order [2, 1, 0]: the joints travel ... rad, ... s at full speed; the usual way ... rad, ... s
+plan.order                  # どの作業を何番目にするか
+plan.stops, plan.joints     # 取る位置と置く位置を順に、そこでの関節角（ラジアン）と一緒に
+plan.picture("ur5e").save("plan.png")      # 見て確かめる：ロボットの x と y の向きも描いてある
+```
+
+- 内蔵のアーム：`franka`（Panda）、`ur5e`、`xarm7`、`gen3`。それぞれの制御装置のベース座標系を使い、取り付け面が z = 0 です。UR5e では、ティーチペンダントに「ベース」と表示されるものです。ROS の `base_link` とは 180 度違います。自分のアームは第 3 節。
+- 「手先」とはどこか。指と指の間の点です。`franka` は Franka Hand（フランジから 0.1034 m）、`ur5e` はフランジから 0.16 m、`xarm7` は純正グリッパ（0.172 m）、`gen3` はフランジそのものです。別のグリッパの場合：`Arm("ur5e", tool=0.145)`、`--tool 0.145`。
+- 全部を 1 つの箱へ、一度に 2 つずつ：`order(arm, picks, bin=[0.1, 0.5, 0.25], carry=2)`。このとき `plan.order` は往復ごとのリストになります。
+- ロボットがホーム姿勢にないとき：`start=[...]`、関節角（ラジアン）。
+- 手先の位置だけを指定し、下向きでなくてよいとき：`down=False`。
+- 11 個までは、すべての順序の中から一番良いものを 0.5 秒で見つけます。それより多いときは、論文のように関節の距離を学習した小さなネットワークが示す順序から始めて改善します。25 個で数秒です。
+- `how="learned"` は論文の方法です。ネットワークの距離で順序を決め、そのあと関節角を求めます。
+- コマンドライン：`tablework order --arm ur5e --jobs "0.45,0.2,0.12 > 0.5,-0.3,0.12; 0.3,-0.35,0.12 > 0.6,0.2,0.12" --picture plan.png`、または `--jobs jobs.json`（中身は `[[pick, place], ...]`）。
+
+どれだけ減るか：ランダムな 10 個の作業で、よくある方法（手先の移動が最短の順序にして、各位置で一番近い関節角を選ぶ）と比べて、関節の動きが平均 11% 減りました。4%（UR5e、棚）から 19%（Franka、まわり全体に作業がある場合）までです。自分の作業での比較は `plan.usual` にあります。
+
+`joints` はそれぞれの位置での姿勢で、完成した動作ではありません。間の動きは自分のモーションプランナーで作るか、`arm.over(a, b, lift=0.1)` を使ってください。関節はまっすぐ動き、その間に手先が上がり、越えて、また下がります。**行く手に何があるかは、ここでは何もわかりません**。最初は持ち上げる高さを確かめ、ゆっくり動かしてください。
+
+## 3. 自分のアームを使う：`Arm`
+
+```python
+from tablework import Arm, learn, order
+
+arm = Arm.load("my_robot.urdf", hand="tool0", tool=(0, 0, 0.12), home=[0, -1.57, 1.57, -1.57, -1.57, 0])
+arm.where(arm.home)[:3, 3]            # そのとき手先がどこにあるか：先へ進む前に実機と見比べる
+arm.reach([0.4, 0.1, 0.2])            # その位置の関節角。ホーム姿勢に近いもの。別の姿勢の近くなら near=
+
+learn(arm)                            # 1 回だけ、約 1 分：作業が多いときの速いプランナー
+arm.save("my_arm.json")               # 次からは Arm.load("my_arm.json")
+order(arm, jobs)
+```
+
+- `hand`：URDF の最後のリンク。`tool`：そこから指と指の間の点まで。手先は `hand` の z 軸の向きを向いている必要があります。違う場合は `tool` を 4 x 4 行列で渡してください。
+- MuJoCo のファイルも使えます：`Arm.load("robot.xml", hand="attachment_site")`。`pip install mujoco` が必要です。
+- コマンドライン：`tablework reach --arm ur5e --at=0.4,0.1,0.2`、`tablework learn --robot my_robot.urdf --hand tool0 --out my_arm.json`。ほかのコマンドでは `--robot my_arm.json` を使います。
+
+## 4. 押して運ぶ：`Push`
+
+大きすぎる、平たすぎる、隠れているなどで、つかめない物のためのものです。プランナーは場面を見て道を探し、制御器は物だけを見て、どう滑るかを学びます。あなたのロボットが打ち、`Push` は物がどこで止まったかを見て、次にどこを打つかを答えます。
+
+```python
+from tablework import Push
+
+push = Push(goal=(0.60, 0.30), obstacles=[(0.50, 0.00, 0.05), (0.45, 0.15, 0.04)], size=0.035)      # 円：x, y, 半径。メートル
+while (s := push(where_is_it())):              # 物の中心がいまどこにあるか：x, y
+    go_above(s.start)                          # 物の後ろ、触れない位置へ。そのあと机の高さまで下ろす
+    strike(s.direction, s.speed, s.through)    # s.speed（m/s）で接触するまでまっすぐ進み、さらに s.through メートル進んで、止まって上げる
+print(push.arrived, push.why)
+```
+
+- `where_is_it()` は自分で用意します。上からのカメラでも、マーカーでもかまいません。物が止まるまで待ってください。数 mm の誤差は問題ありません。
+- 障害物は多角形でもかまいません：`[(x, y), (x, y), (x, y), ...]`。`size` は物の半径です。箱なら対角線の半分にします。
+- `corners=((0.25, -0.45), (0.85, 0.45))`：物の中心が動いてよい範囲。`tool=0.012`：打つ道具の半径。たとえば閉じた指です。`top=1.6`：ロボットが打てる最高速度、m/s。低いほど打つ回数が増えます。
+- 道具は数 cm のうちにその速度に達する必要があります。ロボットにできなければ、`top` を下げてください。
+- `push.picture().save("push.png")` は、見えているものと、やろうとしていることを描きます。
+- 自分の制御器を使う場合（学習済みでもそうでなくても）：`controller=`。`strike(distance) -> (speed, through)` と `learn(speed, through, wanted, moved)` を持つオブジェクトで、`tablework.Slide` が見本です。
+
+コマンドラインで 1 回ずつ打つには：
+
+```
+tablework push --at=0.40,-0.30 --goal=0.60,0.30 --obstacles="0.50,0.00,0.05; 0.45,0.15,0.04" --memory mug.json --picture push.png
+```
+
+次の打ち方、または `"done": true` とその理由を答えます。新しい `--at` と同じ `--memory` で、もう一度呼んでください。
+
+シミュレーションでの結果：200 通りのランダムな机で 200 回とも、何にも触れずに物を目標まで運びました。打つ回数はおよそ 4 回、誤差は 5 mm で、摩擦も重さも知りません。カメラが 3 mm ずれ、打つ速さが 5% 遅いか速い場合は、200 回中 195 回です。
+
+## 5. 動画と同じことをする：`watch`
+
+カメラ 1 台では、物がどの方向にあるかはわかりますが、どれだけ離れているかはわかりません。残りは物理が教えてくれます。物は宙に浮かず、誰も持っていなければ動かず、手はなめらかに動きます。
+
+動画はマスクにして渡します。各コマで、手の画素を 1、動かす物を 2、別の物の上や隣に置くならその物を 3 とし、ほかは 0 にします。動画のセグメンテーションモデルなら何でもかまいません。たとえば SAM 2 なら、1 コマで手と物と別の物をクリックし、追跡させて、1 コマごとに .png を 1 枚保存します。
+
+```python
+from tablework import Arm, Eye, watch
+
+seen = watch("masks/", size=(0.07, 0.07, 0.07), other=(0.12, 0.12, 0.06), eye=Eye(fov=66, down=40))
+print(seen)                               # picture 14: taken; lifted 9 cm, carried 31 cm; picture 47: on the other thing. ...
+seen.picture().save("seen.png")           # 見て確かめる：白い輪郭が物に重なっていなければならない
+
+way = seen.between(pick=(0.50, 0.20, 0.10), place=(0.45, -0.25, 0.16))      # 同じ動きを、ロボットの前の 2 か所の間で
+joints = Arm("franka").follow(way)        # 各点の関節角。最初の点の前にグリッパを閉じ、最後の点の後で開く
+```
+
+- `size`：物の大きさ（メートル）。箱なら (x, y, z)、円柱なら (直径, 高さ)。`other`：別の物の大きさ。測るか、見積もってください。長さはすべてこれを基準にします。マグカップは円柱とみなします。取っ手はあまり影響しません。
+- `Eye(fov=, down=)`：カメラが横にどれだけ広く見えるか（度。スマートフォンなら縦向きで約 50、横向きで約 65）と、どれだけ下を向いているか。`down` がわからなければ省いてください。少し精度は落ちますが、自分で求めます。
+- `between(pick, place)`：`pick` と `place` は、ロボットのベース座標系での手先の位置で、物がロボットの前にある場所と、運ぶ先です。間の道は、合うように回転させて伸び縮みさせます。`place` を省くと、動画の動きをそのまま使い、`turn=` で角度（度）だけ回せます。
+- `seen.path` は各コマでの物の中心、`seen.first` と `seen.last` は取られたコマと置かれたコマ、`seen.onto` は最後に何の上にあるか、`seen.warnings` は注意点です。
+- カメラは固定し、動かす物は 1 つ、動かすのは 1 回だけです。物は立ったままとみなします。注ぐ、ひっくり返すといった動きはわかりません。
+- 20〜100 コマで十分です。スマートフォンの動画なら 3 コマに 1 コマ使ってください。
+
+コマンドラインで、色付きのマスクを使う場合：
+
+```
+tablework watch masks/ --size 0.07,0.07,0.07 --other 0.12,0.12,0.06 --fov 66 --colors "hand=0,128,0 thing=128,0,0 other=0,0,128" \
+    --pick=0.5,0.2,0.1 --place=0.45,-0.25,0.16 --arm franka --picture seen.png --out motion.json
+```
+
+結果：縁の粗いマスクの合成動画 200 本で、誤差はおよそ 4 mm、カメラの傾きも自分で求めるときは 9 mm で、何の上に置いたかはすべて正しく判断しました。大きさが最大 10% 違い、レンズの値も違い、マスクがもっと悪い場合は、およそ 27 mm で、200 回中 180 回正しく判断しました。実際の 2 か所の間で動きを再現すると、途中で 1〜2 cm ずれ、両端は正確です。本物の動画はまだ 1 本しか試していません。
+
+## 6. うまくいかないとき
+
+- "cannot bring its hand to ..."（手先をそこへ持っていけない）：届かないか、このアームには低すぎます。位置がロボットのベース座標系で、メートル単位で、z が上向きになっているか確かめてください。`plan.picture(arm)` で x と y がわかります。
+- 手先がいつも同じだけずれる：`tool` が違います。同じ関節角で、`arm.where(q)` とロボットの表示を比べてください。
+- "the goal is too close to an obstacle or to the edge of the table"（目標が障害物か机の端に近すぎる）：`gap` を小さくするか、`corners` を外側へ広げてください。
+- "nothing to strike"（打てない）：何かが邪魔で、道具が物の後ろへ回れません。それをどけるか、先に別の場所から押してください。
+- いつも行きすぎる、または届かない：接触したときの速度が、求めた値と違います。ロボットが実際にどう動いているかを調べてください。
+- 片側へそれる：道具が真ん中に当たっていません。数度までは自分で学びます。
+- `watch` が、輪郭が合わないと言う：大きさが違うか、マスクが別の物を示しています。`seen.picture()` を見てください。
+- "cannot follow this way"（この道はたどれない）：取る位置か置く位置が遠すぎるか、低すぎます。先に `arm.reach(pick)` と `arm.reach(place)` を試してください。
+
+## 7. ここにないもの
+
+アームの衝突確認、画像のセグメンテーション、把持の計画、そして `arm.over` 以外の、位置と位置の間の動作はありません。3 本の論文を参考に新しく書いたもので、シミュレーションで試し、ロボットでは試していません。論文と違う点：`order` は順序と関節角を一緒に選びますが、論文は先に、学習した距離で順序を決めます（ここでは `how="learned"`）。論文の押す制御器は強化学習で学習したもので、ここの制御器は自分の打撃から 2 つの数を学びます。`watch` は箱と円柱の輪郭を比べますが、論文は場面を描画し、微分方程式で手と物を動かし、大きさも求めます。その論文の著者のコード：https://github.com/petrikvladimir/video_skills_learning_with_approx_physics
+
+## 8. 引用
+
+`tablework cite` で BibTeX を表示します。
+
+`order` を使ったときは：
+
+P. Thakur, M. N. Qureshi, A. K. Singh, Y. V. S. Harish, P. Katara, H. Masnavi, K. M. Krishna, B. Bhowmick, "Learning Arc-Length Value Function for Fast Time-Optimal Pick and Place Sequence Planning and Execution", IJCNN 2023, https://doi.org/10.1109/IJCNN54540.2023.10191434
+
+`Push` を使ったときは：
+
+V. R. Mandadi, K. Saha, D. Guhathakurta, M. N. Qureshi, A. Agarwal, B. Sen, D. Das, B. Bhowmick, A. Singh, M. Krishna, "Disentangling Planning and Control for Non-Prehensile Tabletop Manipulation", CASE 2023, https://doi.org/10.1109/CASE56687.2023.10260462
+
+`watch` を使ったときは：
+
+V. Petrik, M. N. Qureshi, J. Sivic, M. Tapaswi, "Learning Object Manipulation Skills from Video via Approximate Differentiable Physics", IROS 2022, https://doi.org/10.1109/IROS47612.2022.9982084

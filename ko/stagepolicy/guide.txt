@@ -1,0 +1,124 @@
+# stagepolicy: 단계가 있는 매니퓰레이션 작업을 위한 정책
+
+> 다가가고, 잡고, 들고, 옮기고, 놓습니다. 작업에는 단계가 있고, 이것을 네트워크 하나에 모두 맡기면 중간에 막힙니다. 정책 네트워크를 두 가지만 조금 바꾸면 도움이 됩니다. `TimeIndexed`는 헤드를 여러 개 두고 어느 것이 일할지 시간이 정하게 합니다. `SequencedLDS`는 학습된 선형 시스템 몇 개를 위해 목표를 정하게 하고, 이 시스템들이 차례로 로봇을 부드럽게 끌어당깁니다. 둘 다 평범한 PyTorch 모듈이며, 강화학습에도 시연 데이터 학습에도 쓸 수 있습니다. 논문 저자: M. Nomaan Qureshi, Ben Eisner, David Held. 패키지를 만든 사람: M. Nomaan Qureshi.
+
+무엇을 하고 싶으세요?
+
+- “집는 것은 배웠는데 내려놓지를 않는다”, “PPO가 중간에 막힌다”: 2절.
+- “Stable-Baselines3에서 쓰고 싶다”: 3절. “내 학습 반복문에서 쓰고 싶다”: 2절.
+- “시연 데이터에서 배우고 싶다”: 4절.
+- “부드럽게 움직여 목표에서 멈추면 좋겠다”: `SequencedLDS`, 5절.
+- “정말 더 나은가? 내 정책과 비교하고 싶다”: 6절.
+
+## 1. 설치 (한 번만)
+
+```
+pip install "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+stagepolicy check
+```
+
+PyTorch와 numpy가 필요합니다. 모두 잘 되면 `stagepolicy check`가 10초쯤 뒤 마지막에 `"ok": true`를 냅니다. `stagepolicy`를 찾을 수 없으면 `python -m stagepolicy`를 쓰세요. 동작을 보려면 `stagepolicy demo`를 실행하세요. 보통 정책과 시간 인덱싱 정책이 냄비에 뚜껑 덮는 법을 시행착오로 배웁니다. 노트북에서 몇 분이면 됩니다.
+
+## 2. 내 학습 반복문에서 쓰기
+
+```python
+import torch
+from stagepolicy import TimeIndexed
+
+policy = TimeIndexed(obs=39, act=4, heads=3)          # torch 모듈. 기본값은 hidden=(128, 128)
+
+t = step / horizon                                    # 에피소드가 얼마나 지났는지, 0에서 1: 숫자 하나 또는 텐서 (B,)
+action = policy(obs, t)[:, 0]                         # obs (B, 39) -> (B, 1, 4) -> (B, 4), 동작의 평균
+```
+
+- 학습 반복문의 나머지는 그대로입니다. 손실도, 노이즈도, critic도 같습니다. critic의 입력에 `t`를 하나 더 넣으면 도움이 됩니다.
+- `heads`: 작업의 단계 수와 비슷하게 하세요. 3으로 시작하면 좋습니다. 에피소드는 헤드마다 똑같이 나뉘므로 `horizon`은 작업에 걸리는 시간과 비슷해야 합니다. `horizon`이 너무 길면 첫 번째 헤드가 모든 일을 혼자 하게 됩니다.
+- `policy.all(obs)`는 헤드마다 무엇을 할지, `policy.which(t)`는 지금 어느 헤드가 맡고 있는지 보여 줍니다.
+- 시간을 숫자 하나로 더 넣어 주는 것만으로는 같은 효과가 없습니다. 6절의 표를 보세요.
+- 여러 환경을 한꺼번에 진행시키는 경우를 위해 같은 반복문이 준비되어 있습니다: `from stagepolicy.learn import ppo`, `ppo(policy, env, steps=1_000_000)`. `env`에는 `many, horizon, obs, act, reset() -> obs, step(actions) -> (obs, reward), t, success`가 있어야 합니다. `stagepolicy.practice.Practice`가 본보기입니다.
+
+## 3. Stable-Baselines3에서 쓰기
+
+```python
+import gymnasium as gym
+from stable_baselines3 import PPO
+from stagepolicy.sb3 import TimeIndexedPolicy, WithTime
+
+env = WithTime(gym.make("..."), horizon=500)          # 관측의 마지막 숫자로 시간을 더한다
+model = PPO(TimeIndexedPolicy, env, policy_kwargs=dict(heads=3), learning_rate=3e-4)
+model.learn(1_000_000)
+```
+
+시간을 보는 것은 헤드 선택과 critic뿐입니다. 연속 동작(Box)용이며 PPO와 A2C에서 됩니다.
+
+## 4. 시연 데이터에서 배우기
+
+```python
+from stagepolicy.learn import clone
+
+clone(policy, obs, act, t)          # numpy 배열 (스텝, 에피소드, ...): 관측, 동작, 0에서 1까지의 t
+```
+
+## 5. `SequencedLDS`
+
+네트워크가 동작을 직접 내지 않습니다. 몇 스텝마다 목표를 정하면 선형 시스템이 로봇을 그곳으로 끌어당깁니다: y' = R (y - goal) + push. R은 학습되지만 항상 안쪽으로만 당기도록 만들어져 있습니다. 시스템 몇 개가 시간에 따라 번갈아 일합니다.
+
+```python
+from stagepolicy import SequencedLDS
+
+policy = SequencedLDS(obs=39, act=4,
+                      state=[0, 1, 2, 3],             # 동작이 바꾸는 관측 항목: 여기서는 손의 x, y, z와 그리퍼
+                      scale=[0.01, 0.01, 0.01, -0.1], # 동작이 1일 때 한 스텝에 각각 얼마나 바뀌는지. 줄어들면 음수
+                      horizon=500, units=3, steps=5)
+
+actions = policy(obs, t)                              # (B, 5, 4): 동작 다섯 개를 차례로 실행하고 다시 묻는다
+```
+
+- `state`와 `scale`을 관측의 단위로 정확히 넣으세요. 가장 흔한 실수입니다. 한 차원에만 동작 1을 보내고 무엇이 바뀌는지 보면 됩니다.
+- `policy.goals(obs)`는 시스템마다 어디로 당기는지, `policy.rule()`은 행렬을 보여 줍니다.
+- 논문처럼 행렬에 따로 학습률을 주면 더 빨리 배웁니다: `torch.optim.Adam(stagepolicy.learn.groups(policy, 3e-4, 1e-3))`. `ppo`와 `clone`은 저절로 그렇게 합니다.
+
+## 6. 도움이 되나? 연습 작업 결과
+
+numpy만 있으면 되는 작은 탁상 작업이 네 가지 있습니다. `lid`(냄비에 뚜껑을 덮고 놓기), `ring`(고리를 기둥에 끼우기), `bin`(벽을 넘어 다른 통으로), `push`(밀기)입니다. 논문에서 쓴 Meta-World의 box-close, assembly, bin-picking, push를 본떴지만 물리 엔진이 없고 훨씬 단순합니다.
+
+PPO로 시행착오 학습, 백만 스텝, 세 번씩. 학습이 끝난 정책이 새 에피소드 200개를 얼마나 푸는지 평균과, 괄호 안에 각 회의 값:
+
+| | lid | ring | bin | push |
+| --- | --- | --- | --- | --- |
+| 보통 네트워크 | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 98 % (100, 98, 98) |
+| 같은 것, 시간을 알려 줌 | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 0 % (0, 0, 0) | 98 % (99, 99, 96) |
+| `TimeIndexed`, 헤드 3개 | 99 % (100, 100, 98) | 33 % (98, 0, 0) | 0 % (0, 0, 0) | 97 % (98, 98, 96) |
+| `SequencedLDS`, 시스템 3개 | 65 % (100, 96, 0) | 31 % (93, 0, 0) | 66 % (100, 99, 0) | 98 % (99, 98, 97) |
+
+시연 데이터 100개로, 두 번씩:
+
+| | lid | ring | bin | push |
+| --- | --- | --- | --- | --- |
+| 보통 네트워크 | 100 % (100, 100) | 12 % (16, 7) | 100 % (100, 100) | 100 % (100, 100) |
+| 같은 것, 시간을 알려 줌 | 100 % (100, 100) | 16 % (22, 10) | 100 % (100, 100) | 100 % (100, 100) |
+| `TimeIndexed`, 헤드 3개 | 100 % (100, 100) | 18 % (34, 2) | 100 % (100, 100) | 100 % (100, 100) |
+| `SequencedLDS`, 시스템 3개 | 100 % (100, 100) | 70 % (78, 61) | 97 % (98, 96) | 73 % (80, 67) |
+
+정리하면, 시행착오로 배우는 정책이 물건을 집고 놓지 않을 때는 `TimeIndexed`와 `SequencedLDS`를 모두 시험해 보세요. 좋은 시연 데이터가 있으면 보통 네트워크로 충분할 때가 많습니다. 손이 물건을 정확히 한 자리로 가져가야 할 때는 `SequencedLDS`를 시험해 보세요. 몇 번의 학습은 많은 것이 아니니, 결정하기 전에 직접 비교하세요.
+
+내 정책과 비교하려면: `stagepolicy race --policy mine.py:make --policy TimeIndexed --task lid --seeds 3`. 여기서 `make(env)`는 `(obs, t)`를 `(B, steps, act)`로 바꾸고 `steps`(보통 1)를 가진 torch 모듈을 돌려줍니다.
+
+## 7. 뭔가 이상할 때
+
+- 아무것도 배우지 못할 때: `t`가 정말 0과 1 사이이고 에피소드 동안 커지나요? 관측값의 크기가 1 안팎인가요?
+- 전환 전까지는 잘하다가 갑자기 튈 때: 헤드를 늘리거나 줄여 전환이 단계 사이에 오게 하거나, 작업에 더 맞는 `horizon`을 쓰세요.
+- 에피소드가 일찍 끝나거나 계획보다 길어질 수 있습니다: `t`는 시작한 뒤 지난 시간을 계획한 길이로 나눈 값이며 최대 1입니다. 그 뒤는 마지막 헤드가 맡습니다.
+- 로봇이 학습할 때보다 느리거나 빠를 때: 전환 시점이 어긋납니다. 세는 것은 진행 정도가 아니라 스텝 수입니다. 이것이 이 방법의 대가입니다.
+
+## 8. 인용
+
+`stagepolicy cite`는 BibTeX를 출력합니다.
+
+`TimeIndexed`를 썼다면:
+
+M. N. Qureshi, B. Eisner, D. Held, "On Time-Indexing as Inductive Bias in Deep RL for Sequential Manipulation Tasks", 2024, https://arxiv.org/abs/2401.01993
+
+`SequencedLDS`를 썼다면:
+
+M. N. Qureshi, B. Eisner, D. Held, "Deep Sequenced Linear Dynamical Systems for Manipulation Policy Learning", ICLR 2022 Workshop on Generalizable Policy Learning in the Physical World, https://openreview.net/forum?id=rF-fT4pN1Wc

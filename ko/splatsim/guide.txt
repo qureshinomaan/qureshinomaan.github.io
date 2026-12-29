@@ -1,0 +1,206 @@
+# SplatSim 쉬운 버전
+
+> 3D 가우시안 스플랫으로 사진 같은 로봇 시뮬레이션과 학습 데이터를 만듭니다(real2sim, sim2real). 어떤 컴퓨터에서나 됩니다. GPU도, 화면도, 시뮬레이터 설정도 필요 없습니다. 만든 사람: M. Nomaan Qureshi. 바탕이 된 논문: "SplatSim: Zero-Shot Sim2Real Transfer of RGB Manipulation Policies Using Gaussian Splatting"(ICRA 2025).
+
+할 수 있는 일: 로봇의 자세를 잡아 사진 찍기, 작업하는 모습을 영상으로 만들기, LeRobot 데이터셋 만들기, 실제 로봇의 가우시안 스플랫 스캔을 움직이는 로봇으로 바꾸기, 원본 스캔에서 곧바로 데이터셋 만들기.
+
+## 1. 설치 (한 번만, 1분 이내)
+
+```
+pip install https://qureshinomaan.github.io/splatsim/splatsim_easy-0.1.0-py3-none-any.whl
+splatsim check
+```
+
+모두 잘 되면 `splatsim check`의 마지막에 `"ok": true`가 나옵니다. Python 3.10 이상이 필요합니다. `splatsim`을 찾을 수 없으면 대신 `python -m splatsim_easy`를 쓰세요.
+
+## 2. 하나를 복사해서 필요한 부분만 바꾸기
+
+자세를 잡은 로봇의 사진(1초):
+
+```
+splatsim image --robot franka --deg "0 -20 0 -135 0 115 45" --grip 1 --objects apple,plate --out franka.png
+```
+
+작업하는 로봇의 영상(20초):
+
+```
+splatsim video --robot yam --task "put the apple on the plate" --out yam.mp4
+```
+
+학습 데이터, LeRobot v3.0(에피소드당 30초):
+
+```
+splatsim data --robot yam --task "put the apple on the plate" --episodes 10 --out my_data
+```
+
+직접 찍은 실제 로봇의 가우시안 스플랫 스캔을 움직이는 로봇으로(30초):
+
+```
+splatsim scan --splat point_cloud.ply --robot ur5 --deg "0 -90 90 -90 -90 0" --out my_ur5
+splatsim image --robot my_ur5 --deg "20 -80 100 -110 -90 0" --out moved.png
+```
+
+원본 스캔을 넣으면 데이터셋이 나온다(베타):
+
+```
+splatsim auto --splat point_cloud.ply --robot ur5 --task "put the apple on the plate" --episodes 10 --out my_data
+```
+
+다른 로봇은 URDF나 MuJoCo 파일로, 스캔 없이:
+
+```
+splatsim model --file my_robot.urdf --out my_robot
+splatsim image --robot my_robot --out my_robot.png
+```
+
+시간은 쉬고 있는 CPU 코어 두 개로 잰 것입니다. 코어가 많을수록 빠릅니다.
+
+## 3. 답 읽기
+
+모든 명령이 출력하는 마지막 줄은 JSON입니다.
+
+- `"ok": true`: 성공했습니다. 결과가 어디 있는지는 `file`, `folder`, `robot` 가운데 하나에 적혀 있습니다.
+- `"ok": false`: 아무것도 만들지 않았습니다. 무엇을 바꿔야 하는지는 `error`에 적혀 있습니다. 고치고 다시 실행하세요.
+- `"warning"`: 성공했지만 뭔가 이상합니다. 예를 들어 로봇이 화면에 없습니다.
+
+그런 다음, 성공했다고 누구에게 말하기 전에 그림(`file`, `picture`, `preview`)을 직접 보세요.
+
+## 로봇
+
+| 이름 | 무엇인가 | 관절 수 | 카메라 |
+| --- | --- | --- | --- |
+| `ur5` | UR5 + Robotiq 2F-85, SplatSim 논문의 실제 스캔 | 6 | `front`, `top`, `wrist` |
+| `franka` | Franka Hand가 달린 Franka Panda | 7 | `front`, `top`, `wrist` |
+| `yam` | I2RT YAM 팔 두 대, 간격 0.61 m. I2RT 공식 스테이션이며 위에 한 대, 손목에 두 대의 D405 카메라 | 12 | `top`, `left_wrist`, `right_wrist`, `view` |
+| `aloha` | ALOHA 2, ViperX 팔 두 대. 자체 위쪽, 낮은 쪽, 손목 카메라 | 12 | `top`, `low`, `left_wrist`, `right_wrist`, `view` |
+| `so101` | SO-101, LeRobot에서 쓰는 팔 | 5 | `front`, `top`, `wrist` |
+
+`--deg`의 관절 순서와 홈 자세:
+
+- `ur5`: shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2, wrist_3
+  - 홈 자세: `"0 -90 90 -90 -90 0"`
+- `franka`: joint1, joint2, joint3, joint4, joint5, joint6, joint7
+  - 홈 자세: `"0 -20.1 0 -134.6 0 114.6 45"`
+- `yam`: left_joint1, left_joint2, left_joint3, left_joint4, left_joint5, left_joint6, right_joint1, right_joint2, right_joint3, right_joint4, right_joint5, right_joint6
+  - 홈 자세: `"0 60.2 65.9 -54.4 0 0 0 60.2 65.9 -54.4 0 0"`
+- `aloha`: left/waist, left/shoulder, left/elbow, left/forearm_roll, left/wrist_angle, left/wrist_rotate, right/waist, right/shoulder, right/elbow, right/forearm_roll, right/wrist_angle, right/wrist_rotate
+  - 홈 자세: `"0 -55 66.5 0 51.6 0 0 -55 66.5 0 51.6 0"`
+- `so101`: shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll
+  - 홈 자세: `"0 -51.6 51.6 51.6 0"`
+
+`--deg`를 빼면 홈 자세가 됩니다.
+
+`--grip`: 0은 닫힘, 1은 열림입니다. `yam`과 `aloha`는 각도 12개를 왼팔부터 받고, 그리퍼 값도 두 개 받을 수 있습니다. 예: `--grip "1 0"`.
+
+`--camera NAME`은 카메라를 고르고, `--camera all`은 모두 보여 줍니다. 빼면 `yam`과 `aloha`는 `view`, 나머지는 `front`입니다. `yam`의 `top`, `left_wrist`, `right_wrist`는 I2RT가 스테이션용으로 공개한 위치이고, `aloha`는 ALOHA 2의 위치를 씁니다. `front`, `view`와 나머지 카메라는 저희가 정한 것입니다.
+
+## 작업
+
+물체는 네 가지입니다: `apple`, `banana`, `block`, `plate`(사과, 바나나, 블록, 접시). 작업은 이것들에 대한 간단한 영어 문장으로 적고, 다른 표현은 되지 않습니다.
+
+- `put the apple on the plate` (사과를 접시에 놓기)
+- `pick up the banana` (바나나 집기)
+- `stack the apple on the block` (사과를 블록 위에 쌓기)
+- `put the apple on the plate, then put the banana on the plate` (사과를 접시에 놓고, 그다음 바나나를 접시에 놓기)
+
+로봇은 정말로 잡습니다. 접촉과 마찰은 MuJoCo가 계산합니다. 실패한 시도는 버리므로 데이터셋에는 성공한 것만 들어 있습니다. 답의 `attempts`는 모든 시도의 수입니다. 작은 블록 위에 쌓으려면 여러 번 시도해야 할 때가 많습니다.
+
+## 데이터셋
+
+폴더는 LeRobot v3.0 데이터셋이며 LeRobot 0.7.1로 시험했습니다:
+
+```python
+from lerobot.datasets.lerobot_dataset import LeRobotDataset
+ds = LeRobotDataset("local/my_data", root="my_data")
+```
+
+- 에피소드마다 물체들이 새로운 자리에서 시작합니다. `--seed 1`과 `--seed 0`은 자리가 다릅니다.
+- 카메라: `ur5`는 front, top, wrist. `franka`는 front, top, wrist. `yam`은 top, left_wrist, right_wrist. `aloha`는 top, low, left_wrist, right_wrist. `so101`은 front, top, wrist. 다른 것을 고르려면 `--cameras top,view`.
+- `observation.state`와 `action`은 관절 각도(라디안)이고, 이어서 그리퍼가 0(닫힘)에서 1(열림)로, 팔마다 차례로 나옵니다. `action`은 모터가 다음에 가야 할 곳입니다.
+- 영상은 640x360, 15 fps입니다. `--size`와 `--fps`로 바꿉니다.
+- `preview.png`는 처음 몇 에피소드를 보여 줍니다. `meta/splatsim.json`에는 카메라 자세, 물체 위치, 단위가 있습니다.
+
+## 실제 로봇 스캔
+
+1. 로봇의 자세를 잡고 관절 각도를 적어 둔 다음, 모든 방향에서 1~2분 동안 영상을 찍습니다. 주변에 다른 물건을 두지 마세요.
+2. 평소처럼 3D 가우시안 스플래팅을 학습시킵니다. `point_cloud/iteration_30000/`의 `point_cloud.ply`가 필요합니다.
+3. `splatsim scan`을 실행합니다. 크기, 위치, 방향은 상관없습니다. 탁자와 로봇을 스스로 찾고, 모든 가우시안에 어느 링크에 속하는지 표시하고(로봇 모델에 대한 KNN), 배경에서 로봇을 지웁니다.
+4. 새 폴더의 `check.png`를 봅니다. 답의 `match`는 로봇이 얼마나 잘 맞는지 알려 주며, 0.85보다 크면 좋습니다. 그림에서 로봇의 어떤 부분도 찢어지거나 제자리에 남아 있으면 안 됩니다.
+
+관절 각도를 알면 `--deg`로 주세요. 주지 않으면 추정합니다. 추정은 베타 기능이며 1분 이상 걸리고, `ur5`, `franka`, `yam`에서 됩니다. `aloha`와 `so101`은 각도가 필요합니다. 일치도가 너무 낮으면(각도가 있을 때 0.70 미만, 없을 때 0.87 미만) 명령이 멈추고 그렇게 알려 줍니다. 짐작하지 않습니다.
+
+`splatsim auto`는 같은 일을 한 다음 데이터셋까지 만듭니다. 움직이는 로봇도 옆 폴더에 남겨 두는데, `--out my_data`면 `my_data_robot`입니다.
+
+스캔으로는 알 수 없는 것도 있습니다. 둥근 받침대는 돌려도 모습이 같으므로, 추정한 첫 번째 각도가 달라도 그림은 맞을 수 있습니다. `aloha`의 두 팔은 똑같이 생겼으니 왼쪽과 오른쪽이 바뀌지 않았는지 확인하세요.
+
+위 표에 없는 로봇이라면 모델 파일을 주세요: `--robot my_robot.urdf`. 그러면 자세를 잡고 사진을 찍을 수 있습니다. 픽 앤 플레이스 작업은 위의 다섯 로봇에서 됩니다.
+
+`splatsim model`과 `--robot`은 `.urdf`나 MuJoCo `.xml`을 받으며, 메시 파일이 옆에 있어야 합니다. MuJoCo 폴더라면 `scene.xml`이 아니라 `panda.xml` 같은 로봇 자체의 파일을 쓰세요. `--deg`에는 명령이 출력하는 순서대로 팔의 관절을 주고, 끝의 그리퍼 관절은 빼도 됩니다. 이런 로봇에는 `front`와 `top` 카메라가 있고 `--grip`은 없습니다.
+
+## 파이썬
+
+```python
+from splatsim_easy import Sim, make_dataset, rig
+
+sim = Sim("franka", objects=["apple", "plate"])
+sim.set_joints(deg=[0, -20, 0, -135, 0, 115, 45], grip=1)   # 또는 rad=[...]
+sim.save("front.png")                 # 기본 카메라
+sim.save("wrist.png", camera="wrist")
+image = sim.image("wrist")            # numpy 배열, 높이 x 너비 x 3
+sim.place("apple", x=0.5, y=0.1)      # 미터: x는 로봇의 앞쪽, y는 로봇의 왼쪽
+sim.reach(0.5, 0.1, 0.15)             # 손끝을 탁자 위 15 cm로, 그리퍼는 아래로. 닿지 않으면 ValueError
+sim.state()["fingertips"]             # 지금 손끝이 있는 곳: [x, y, z]
+sim.state()["objects"]["apple"]["position"]
+sim.reset()                           # 홈 자세, 그리퍼 열림
+print(sim.run("put the apple on the plate"))   # {'success': True, 'message': ..., 'seconds': ...}
+sim.save_ply("scene.ply")             # 지금 장면. 어떤 스플랫 뷰어로도 열 수 있다
+sim.render("top")["depth"]            # 깊이(미터). "body"는 분할 결과
+
+make_dataset("yam", "put the apple on the plate", episodes=10, out="my_data")
+rig("point_cloud.ply", "ur5", out="my_ur5", deg=[0, -90, 90, -90, -90, 0])
+```
+
+모두 맞는데도 스캔이 거부되면, `rig`에 알아볼 수 있는 점을 세 개 이상 알려 주세요. 점마다 스캔 속 위치와 로봇 위의 같은 위치(미터)를 적습니다: `points=[([sx, sy, sz], [x, y, z]), ...]`.
+
+팔이 두 개면 어느 팔인지 적으세요: `sim.reach(0.4, 0.2, 0.15, arm="left")`, `sim.set_joints(deg=[6 angles], arm="right")`. 적지 않으면 `reach`는 더 가까운 팔을 씁니다. 이때 `state()["fingertips"]`에는 팔마다 하나씩 들어 있습니다.
+
+## 브라우저에서
+
+https://qureshinomaan.github.io/papers/splatsim/ 를 열면 아무것도 설치하지 않고 같은 로봇을 써 볼 수 있습니다. 브라우저를 쓰는 에이전트는 거기서 `window.splatsim`을 쓸 수 있습니다. 마지막 세 개를 뺀 모든 호출은 promise를 돌려주므로 `await`를 붙이세요.
+
+- `await splatsim.load("yam")`: 로봇 보여 주기: `ur5`, `franka`, `yam`, `aloha`, `so101`
+- `await splatsim.setJoints({ deg: [...], grip: 1 })`: 자세 잡기
+- `await splatsim.reach({ x: 0.4, y: 0.1, z: 0.2 })`: 손끝을 어떤 점으로 옮기기
+- `await splatsim.play("put the apple on the plate")`: 녹화된 물리 시뮬레이션 재생
+- `await splatsim.image("top")`: 그 카메라의 화면을 PNG data URL로
+- `splatsim.state()`, `splatsim.robots()`, `splatsim.cite()`
+
+## 알아 두면 좋은 점
+
+- `franka`, `yam`, `aloha`, `so101`은 공개된 시뮬레이터 모델에서 만든 스플랫입니다. `ur5`, 연구실, 사과, 바나나는 실제 스캔입니다.
+- 빛은 고정되어 있습니다. 탁자 위의 그림자는 움직이지만 반사는 움직이지 않습니다.
+- 스캔 기능은 논문의 실제 UR5 스캔과, 로봇 다섯 종류를 시뮬레이션으로 스캔한 것으로 시험했습니다. 다른 실제 스캔은 아직 해 보지 않았습니다.
+- Linux, Python 3.13, MuJoCo 3.3과 4.2에서 시험했습니다.
+- 새로 만든 작은 도구이며, 논문의 결과를 낸 코드가 아닙니다. 그 코드는 https://github.com/qureshinomaan/SplatSim 에 있습니다.
+- 이 데이터로 정책을 학습해 실제 로봇에서 시험한 사람은 아직 없습니다. 논문은 자체 과정으로 그렇게 했습니다.
+
+## 인용
+
+도움이 되었다면 논문을 인용해 주세요(`splatsim cite`도 이것을 출력합니다):
+
+```
+@inproceedings{qureshi2025splatsim,
+  title         = {SplatSim: Zero-Shot Sim2Real Transfer of RGB Manipulation Policies Using Gaussian Splatting},
+  author        = {Mohammad Nomaan Qureshi and Sparsh Garg and Francisco Yandun and David Held and George Kantor and Abhisesh Silwal},
+  booktitle     = {2025 IEEE International Conference on Robotics and Automation (ICRA)},
+  year          = {2025},
+  pages         = {6502-6509},
+  doi           = {10.1109/ICRA55743.2025.11128339},
+  eprint        = {2409.10161},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2409.10161}
+}
+```
+
+링크: 논문 https://arxiv.org/abs/2409.10161 , 페이지 https://qureshinomaan.github.io/papers/splatsim/ , 코드 https://github.com/qureshinomaan/SplatSim (이 도구는 MIT 라이선스입니다)

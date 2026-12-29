@@ -1,0 +1,194 @@
+# rtvs：すぐに使えるビジュアルサーボ
+
+> カメラに目的の画像が映るまで、ロボットを動かします。最初に、カメラがロボットにどう付いているかを、6 回の小さな動きから自分で調べます。キャリブレーションボードは要りません。オプティカルフローと RTVS の制御器（IROS 2021）が入っています。GPU も、学習も、深度カメラも要りません。さらに 2 つの道具があります。`Avoid` は、カメラ 1 台のドローンに行く手の障害物をよけさせます（CASE 2022）。`Imagine` は、画像モデルが描く途中の眺めをたどって、言葉で指定した場所へ行かせます（IROS 2024）。作者：M. Nomaan Qureshi。
+
+何をしたいですか？
+
+- 「カメラにこの画像が映るまでアームを動かしたい」：第 2 節と第 3 節、`Servo`。
+- 「カメラを適当に付けた。ロボットが動くとカメラはどちらへ動く？」：第 2 節と第 3 節、`calibrate`。
+- 「カメラ 1 台で、ビルにぶつからずに目的地まで飛ばしたい」：第 4 節、`Avoid`。
+- 画像モデルが手元にあって「赤いマグカップのところへ行かせたい」、または「画像モデルの学習データを作りたい」：第 5 節、`Imagine`。
+
+## 1. インストール（1 回だけ、約 1 分）
+
+```
+pip install "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
+rtvs check
+```
+
+うまくいけば、`rtvs check` の最後に `"ok": true` と出ます。ロボット側のコンピュータでは `pip install https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl` で十分です。`[all]` を付けると、ガウシアンスプラットでできた写真のような部屋で練習できます。`rtvs` が見つからないときは `python -m rtvs` を使ってください。
+
+ロボットがなくても動きを見られます（それぞれ約 1 分）：
+
+```
+rtvs demo                    # カメラが傾いたアームをキャリブレーションし、目標まで動かす：demo.gif
+rtvs demo city               # ドローンが高層ビルの間を抜ける：city.gif
+rtvs demo words              # 「テレビのところへ行って」：words.gif
+```
+
+## 2. Python でロボットを動かす
+
+自分のロボットのために、小さな関数を 2 つ書きます。ほかはすべてここにあります。
+
+```python
+from rtvs import Servo, calibrate
+
+def look():            # いまのカメラ画像：numpy 配列、高さ x 幅 x 3、RGB
+    ...
+def move(step):        # step = [x, y, z, rx, ry, rz]（メートル、ラジアン）だけ動かし、止まるまで待つ。
+    ...                # 向きは、ロボットが速度指令を受け取るときと同じ
+
+setup = calibrate(move, look)          # 小さな動き：3〜6 cm と 4 度、最後に確認のため 25 度回す
+print(setup)                           # 必ず読むこと：指令ごとにカメラがどちらへ動くかが言葉で書いてある
+setup.save("robot.json")               # 次からは Setup.load("robot.json")
+
+servo = Servo(goal_picture, setup, top=(0.05, 0.2))      # 最大 5 cm/s、0.2 rad/s
+while not servo.done:
+    send_speeds(servo(look()))         # [x, y, z, rx, ry, rz]、m/s と rad/s、ロボット自身の向きで
+send_speeds([0] * 6)
+```
+
+`move` を代わりに書いてくれる関数が 2 つあります。
+
+- `by_speed(send)`：速度指令だけを受け付けるロボット用。
+- `by_pose(get, go)`：目標の位置姿勢を受け付けるロボット用。`get()` はベース座標系での手先の位置姿勢（4 x 4）を返し、`go(place)` はそこへ動いて止まるまで待ちます。
+
+速度をベースの向きで数えるロボット（UR の `speedl`、Franka の直交座標速度）では、`calibrate` に `pose=`（関数）を、`servo(...)` に `pose=`（いまの 4 x 4 行列）を渡してください。どちらのロボットかはキャリブレーションが調べて教えてくれます。
+
+**実機で初めて動かす前に：** 非常停止ボタンに手が届くところにいて、低い速度から始め、`print(setup)` を見てください。カメラは本当に書いてあるとおりに動きますか？ このパッケージはシミュレーションで試したもので、衝突の確認はしません。
+
+## 3. コマンドラインで 1 ステップずつ
+
+どのコマンドも、最後に JSON を 1 行出します。`"ok": false` のときは、何を直せばよいかが `error` に書いてあります。
+
+```
+rtvs directions moves/ --frame tool --out robot.json
+```
+
+`moves/` には、`home.png` と、そこから 1 回ずつ動かした後の画像を入れます。`x.png`、`y.png`、`z.png`（各軸に沿って 3 cm）と、`rx.png`、`ry.png`、`rz.png`（各軸まわりに 4 度）です。大きさを変えたときは `--shift 0.05 --degrees 6` のように書きます。ロボットの向きが手先と一緒に回るなら `--frame tool`、変わらないなら `--frame base` です。
+
+```
+rtvs step --now now.png --goal goal.png --setup robot.json --memory run.npz --dt 0.5
+```
+
+いま何を送ればよいかを答えます。
+
+```
+{"ok": true, "send": [0.012, -0.031, 0.004, 0.02, 0.0, -0.11], "pixels to go": 41.2, "trust": 0.93, "done": false}
+```
+
+それを `--dt` 秒間送り、新しい画像を撮って、もう一度聞きます。`--memory` のファイルは目標ごとに 1 つ使ってください。`done` が true になったら止めます。`trust` が 0.3 より小さいときは、おそらく目標が見えていません。動かさないでください。
+
+## 4. ドローンに障害物をよけさせる：`Avoid`
+
+カメラの画像と目標の方向を渡すと、6 つの速度を答えます。深度カメラも地図も学習も要りません。距離はオプティカルフローから読み取ります。行く手にある物の上に、それを脇へ押しやるフローを描き、そのとおりのフローになるように飛びます。
+
+```python
+import numpy as np
+from rtvs import Avoid, Camera, toward
+
+avoid = Avoid(Camera.from_fov((640, 480), 80), top=(8, 0.6), dt=0.2, room=4)      # 8 m/s、0.6 rad/s、0.2 秒ごとに 1 枚、4 m の間隔を保つ
+while True:
+    goal = toward(here, there, heading)           # here、there：北、東、下（メートル）。heading は度
+    if np.linalg.norm(goal) < 3:
+        break
+    v = avoid(look(), goal, speeds)               # speeds：機体の実際の速度（機体自身の推定値）。わからなければ省く
+    send_speeds(v)                                # [右, 下, 前, 0, 0, 右回り]、m/s と rad/s、カメラから見た向き
+```
+
+- カメラは前を向き、水平を保ちます（ジンバルを使うか、画像を補正します）。`goal` はカメラから見て、右へ何 m、下へ何 m、前へ何 m かです。
+- ホバリング中は距離がわからないので、ゆっくり動き出し、少し動いてから加速します。
+- 自分の障害物検出器を使う場合：`Avoid(camera, find=my_network)`。画像を受け取り、障害物のある場所を True にして返す関数です。論文と同じやり方です。
+- `avoid.way` は "left"、"right" または None、`avoid.near` は行く手の物までの距離（メートル）、`avoid.drawing()` はそれを絵にします。
+- コマンドラインで 1 ステップ：`rtvs avoid --now now.png --goal=12,0,80 --fov 80 --memory flight.npz` は `{"ok": true, "send": [...], "way": "left", "metres to it": 34.1, ...}` と答えます。実際の速度がわかるなら `--moved=...` で渡してください。
+- 到達率：見たことのない 60 のシミュレーションの街のうち 59 で、最大 8 m/s で、一度も衝突せずに着きました。残りの 1 回は時間切れです。`speeds` を渡さず自分の指令だけを頼りにすると、60 回中 50 回で、9 回衝突しました。実際の速度を渡してください。
+- 模様のない壁や電線のような細い物は見えません。飛ぶ高さは一定です。まずシミュレータで試し、いつでも操縦を代われる人を付けてください。
+
+## 5. 言葉で言った場所へ行く：`Imagine`
+
+言葉で示した目標へ向かう途中で、カメラにもう少し先で映るはずの眺めを、画像モデルが描きます。それがカメラに映るまでロボットが動き、そこからモデルがまた描きます。モデルの描いた絵が、すでにカメラに映っている眺めと同じになれば到着です。
+
+```python
+from rtvs import Imagine, Setup
+
+def draw(picture, words):          # 画像編集モデルなら何でもよい：入力も出力も 高さ x 幅 x 3、RGB
+    ...
+
+robot = Imagine(draw, Setup.load("robot.json"), top=(0.05, 0.2))
+while not robot.done:
+    send_speeds(robot(look(), "go to the red mug"))
+print(robot.arrived, robot.why)
+```
+
+- モデルが描いている間、ロボットは止まっています。どの絵も、ロボットが従う前に確認します。そこからカメラで見えるはずのない絵は、最大 3 回まで描き直します。
+- あなた自身が画像ツールを使えるなら（使えるエージェントは多いです）、あなたがモデルです。`now.png` を受け取り、もう少し先の眺めをツールに描かせ（「同じ場面を、赤いマグカップに 20 cm 近づいて」）、`rtvs possible --now now.png --drawn drawn.png --fov 60` で確かめます。`"use it": true` なら、`rtvs step --goal drawn.png ...` でそこへ動かします（第 3 節）。新しい場所からこれを繰り返します。
+- Hugging Face diffusers のモデル：`draw = from_diffusers(pipe, size=256, num_inference_steps=100, image_guidance_scale=1.5, guidance_scale=7.5)`。論文での InstructPix2Pix の設定です。
+- 汎用の画像モデルは、ロボットの眺めがどう変わるかを学んでいません。論文では、録画した動作から 9 コマ離れた画像のペアを取り、InstructPix2Pix を学習させました。`rtvs pairs runs/ --out pairs --size 256` は、録画（1 回の動作につき画像フォルダ 1 つ、言葉は `words.txt`）からそうしたペアを作ります。形式は diffusers の `train_instruct_pix2pix.py` が読むものです。
+- グリッパの開閉は自分で行ってください。`Imagine` が動かすのはカメラだけです。
+- どのくらいうまくいくか：練習用のアパートメントで、部屋が絵を描き、少し崩した（粗い、ゆがんだ、色がずれた、一部が間違っている）テストでは、7 か所、0.8〜1.5 m 離れたところから 8 回とも到着しました。使った絵は 4〜6 枚、誤差はおよそ 2 cm と 1 度です。本物の画像モデルでは、モデルの出来しだいです。`Imagine` は家具をよけません。
+- 画像モデルはこのパッケージに入っていません。論文で学習したモデルも、私たちの知るかぎり公開されていません。
+
+## 6. すべての道具
+
+| 必要なもの | コマンド | Python での書き方 |
+| --- | --- | --- |
+| カメラの取り付け方、ボードなし | `rtvs directions FOLDER` | `calibrate(move, look)` または `solve(before, after, steps)` |
+| 同じものをボードを使ってミリ単位で | `rtvs mount FOLDER --poses poses.json --camera camera.json` | `mount(pictures, poses, board, camera)` |
+| ロボットを外から見る固定カメラ | `--fixed` を付ける | `mount(..., fixed=True)` |
+| カメラ自体の値（焦点距離、レンズのゆがみ） | `rtvs lens PICTURES --square 0.03` | `lens(pictures, Board(square=0.03))` |
+| 実寸で印刷できるボード | `rtvs board --out board.pdf` | `Board(square=0.03).sheet("board.pdf")` |
+| 2 枚の画像の間のオプティカルフロー | `rtvs flow A.png B.png --out flow.png` | `Flow()(a, b)` |
+| いまロボットに送るもの | `rtvs step ...` | `Servo(goal, setup)(picture)` |
+| 障害物をよけるドローンの速度 | `rtvs avoid ...` | `Avoid(camera)(picture, goal)` |
+| 描いた眺めは実際に見えるか | `rtvs possible --now A.png --drawn B.png` | `possible(now, drawn, camera)` |
+| 画像モデルの学習用ペア | `rtvs pairs RUNS` | `pairs([(pictures, words), ...])` |
+| 方法どうしの公平な比較 | `rtvs bench` | `rtvs.bench.bench({...})` |
+
+## 7. どの方法、どのオプティカルフローを使うか
+
+- `rtvs`（標準）：深度カメラも学習も要らず、動きながら学びます。論文と同じ設定：`method=RTVS(learn=1, careful=False)`。
+- `flow`：教科書どおりの制御則を密なオプティカルフローに使います。深度カメラの画像を渡してください：`servo(picture, depth=depth)`。単位はメートル、またはミリメートルの整数です。
+- `classic`：教科書どおりの制御則を SIFT 特徴点に使います。使い方は同じです。
+- 自分の方法：`View` を受け取り、カメラの 6 つの速度を返す関数なら何でも使えます。
+
+オプティカルフローはパッケージに入っていて（NeuFlow v2）、ほかに何も要りません。RAFT を使うには、`pip install torch torchvision` のあと、`Servo(goal, setup, flow="raft")` または `--flow raft` と書きます。精度は同じくらいで、追いつくには GPU が必要です。`(a, b) -> flow` の形の関数なら何でも使えます。
+
+```python
+def mine(view):
+    view.now, view.goal, view.before      # 画像
+    view.flow                             # `now` の各画素が `goal` のどこへ動くか (H, W, 2)
+    view.camera, view.depth               # 焦点距離など。深度はメートル、または None
+    return [0, 0, 0.05, 0, 0, 0]          # カメラの速度：x 右、y 下、z 前、そのあと回転。m/s と rad/s
+
+Servo(goal, setup, method=mine)
+```
+
+アパートメントの同じ 36 か所から出発して、ほかの方法と競わせるには：
+
+```
+rtvs bench --method mine.py:mine --method rtvs
+```
+
+## 8. うまくいかないとき
+
+- "the picture hardly moved"（画像がほとんど動いていない）：ロボットが動かなかったか、撮るのが早すぎたか、すべてが遠くにあります。動きを大きくしてください。
+- "too little of the picture could be followed"（追える部分が少なすぎる）：明るくする、模様を増やす、または動きを小さくしてください。
+- "the robot seems to count angles in degrees"（ロボットは角度を度で数えているらしい）：送る前に換算してください。
+- 左右反転した映像、逆の符号、入れ替わった軸は見つけて直し、`print(setup)` に書きます。
+- 画像にロボットのグリッパが映っている：キャリブレーションが見つけて除きます。キャリブレーションをしていないとき、またはグリッパが動くときは、`Servo` に `ignore=`（グリッパのある場所が True）を渡してください。そうしないと、教科書どおりの方法は途中で止まることがあります。
+- 目標の近くでカメラが揺れる：`top` を下げるか、画像の間の実際の時間を `dt` で教えてください。
+- 最初から違う方向へ進む：キャリブレーションのときとロボットの向きが違います。`pose=` を渡してください。
+
+## 9. 引用
+
+`rtvs cite` で BibTeX を表示します。RTVS の制御器またはこのパッケージを使ったときは：
+
+M. N. Qureshi, P. Katara, A. Gupta, H. Pandya, Y. V. S. Harish, A. Sanchawala, G. Kumar, B. Bhowmick, K. M. Krishna, "RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing", IROS 2021, https://doi.org/10.1109/IROS51168.2021.9636290
+
+`Avoid` を使ったときは：
+
+H. K. Sankhla, M. N. Qureshi, S. Narayanan V., V. Mittal, G. Gupta, H. Pandya, K. M. Krishna, "Flow Synthesis Based Visual Servoing Frameworks for Monocular Obstacle Avoidance Amidst High-Rises", CASE 2022, https://doi.org/10.1109/CASE49997.2022.9926593
+
+`Imagine`、`possible`、`pairs` を使ったときは：
+
+P. Pathre, G. Gupta, M. N. Qureshi, M. Brunda, S. Brahmbhatt, K. M. Krishna, "Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks", IROS 2024, https://doi.org/10.1109/IROS58592.2024.10802688

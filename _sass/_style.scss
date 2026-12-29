@@ -1012,6 +1012,7 @@ html[lang="ja"] body {
 html[lang="ko"] body {
     word-break: keep-all;
     overflow-wrap: anywhere;
+    text-autospace: no-autospace;       /* particles stand right after a word, also after a Latin one */
 }
 .local .original {
     margin: 0 0 10px 0;
