@@ -12,11 +12,11 @@
 ## 1. インストール（1 回だけ、約 1 分）
 
 ```
-pip install "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
+pip install "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.1-py3-none-any.whl"
 rtvs check
 ```
 
-うまくいけば、`rtvs check` の最後に `"ok": true` と出ます。ロボット側のコンピュータでは `pip install https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl` で十分です。`[all]` を付けると、ガウシアンスプラットでできた写真のような部屋で練習できます。`rtvs` が見つからないときは `python -m rtvs` を使ってください。
+うまくいけば、`rtvs check` の最後に `"ok": true` と出ます。ロボット側のコンピュータでは `pip install https://qureshinomaan.github.io/rtvs/rtvs-0.1.1-py3-none-any.whl` で十分です。`[all]` を付けると、ガウシアンスプラットでできた写真のような部屋で練習できます。`rtvs` が見つからないときは `python -m rtvs` を使ってください。`rtvs guide ja` と打つと、このガイドがネットなしでも読めます。
 
 ロボットがなくても動きを見られます（それぞれ約 1 分）：
 

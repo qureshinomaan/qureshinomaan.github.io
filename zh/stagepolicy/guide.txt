@@ -13,11 +13,11 @@
 ## 1. 安装（只需一次）
 
 ```
-pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "stagepolicy @ https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl"
 stagepolicy check
 ```
 
-需要 PyTorch 和 numpy，它们都从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`stagepolicy check` 大约十秒后在最后一行给出 `"ok": true`。如果找不到 `stagepolicy` 命令，用 `python -m stagepolicy`。想看效果：`stagepolicy demo` 让一个普通策略和一个时间索引策略通过试错学习把盖子盖到锅上，在笔记本电脑上只要几分钟。
+需要 PyTorch 和 numpy，它们都从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`stagepolicy check` 大约十秒后在最后一行给出 `"ok": true`。如果找不到 `stagepolicy` 命令，用 `python -m stagepolicy`。`stagepolicy guide zh` 会打印这份指南，没有网络也能读。想看效果：`stagepolicy demo` 让一个普通策略和一个时间索引策略通过试错学习把盖子盖到锅上，在笔记本电脑上只要几分钟。
 
 ## 2. 用在你自己的训练循环里
 

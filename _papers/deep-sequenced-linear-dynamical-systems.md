@@ -36,7 +36,7 @@ image_h: 603
 faq:
   # one more question, from the script
   - q: "What is a policy made of sequenced linear dynamical systems?"
-    a: "The network does not output actions. It outputs goals, and a few learned linear systems y' = R (y - goal) + push take turns to pull the robot towards them. R is built so that it is always stable, so the motion is smooth and ends at the goal. In Python: SequencedLDS in the package stagepolicy (pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl)."
+    a: "The network does not output actions. It outputs goals, and a few learned linear systems y' = R (y - goal) + push take turns to pull the robot towards them. R is built so that it is always stable, so the motion is smooth and ends at the goal. In Python: SequencedLDS in the package stagepolicy (pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl)."
 # the cube at the top and the package: written by a script, all seven pages at once
 last_modified_at: "2026-12-29"
 share_image: "/cubes/sequenced-lds-share.jpg"
@@ -49,13 +49,13 @@ cube:
   alt: "A cube-shaped courtyard at dusk with a robot arm that puts a ring on a peg. Hundreds of small lights and the light on the table show how a linear system pulls everything towards a golden goal, and the hand follows the same rule"
 use:
   name: "stagepolicy"
-  wheel: "https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+  wheel: "https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl"
   licence: "https://spdx.org/licenses/MIT.html"
   guide: "https://qureshinomaan.github.io/stagepolicy/llms.txt"
   about: "stagepolicy: policies for manipulation tasks with stages, as PyTorch modules. SequencedLDS lets a network set goals for a few learned linear dynamical systems, which take turns and pull the robot there. They are stable no matter what is learned."
   title: "Use it in your training"
   text: "With <code>SequencedLDS</code>, the network does not act itself. It sets goals, and a few learned linear systems take turns to pull the robot there. They only ever pull inwards, no matter what is learned. It is an ordinary PyTorch module, part of the <a href=\"/stagepolicy/llms.txt\">stagepolicy</a> package."
-  install: "pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.0-py3-none-any.whl"
+  install: "pip install https://qureshinomaan.github.io/stagepolicy/stagepolicy-0.1.1-py3-none-any.whl"
   code: |
     from stagepolicy import SequencedLDS
 

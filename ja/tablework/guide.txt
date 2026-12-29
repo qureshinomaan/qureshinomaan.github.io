@@ -13,11 +13,11 @@
 ## 1. インストール（1 回だけ、数秒）
 
 ```
-pip install "tablework[all] @ https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+pip install "tablework[all] @ https://qureshinomaan.github.io/tablework/tablework-0.1.1-py3-none-any.whl"
 tablework check
 ```
 
-うまくいけば、`tablework check` の最後に `"ok": true` と出ます。`[all]` を付けないと .png の画像と練習用の机はありませんが、ほかはすべて動きます。`tablework` が見つからないときは `python -m tablework` を使ってください。
+うまくいけば、`tablework check` の最後に `"ok": true` と出ます。`[all]` を付けないと .png の画像と練習用の机はありませんが、ほかはすべて動きます。`tablework` が見つからないときは `python -m tablework` を使ってください。`tablework guide ja` と打つと、このガイドがネットなしでも読めます。
 
 ロボットがなくても動きを見られます（それぞれ数秒）：
 

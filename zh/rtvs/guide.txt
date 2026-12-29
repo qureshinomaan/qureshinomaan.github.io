@@ -12,11 +12,11 @@
 ## 1. 安装（只需一次，大约一分钟）
 
 ```
-pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
+pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.1-py3-none-any.whl"
 rtvs check
 ```
 
-依赖包从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`rtvs check` 的最后一行有 `"ok": true`。在机器人自己的电脑上，用 `pip install https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl` 就够了；`[all]` 会加上练习房间，那是一套用高斯泼溅做成的、像照片一样的公寓。如果找不到 `rtvs` 命令，用 `python -m rtvs`。
+依赖包从清华大学的 PyPI 镜像下载，国内更快；人在国外时去掉 `-i …/simple`。一切正常时，`rtvs check` 的最后一行有 `"ok": true`。在机器人自己的电脑上，用 `pip install https://qureshinomaan.github.io/rtvs/rtvs-0.1.1-py3-none-any.whl` 就够了；`[all]` 会加上练习房间，那是一套用高斯泼溅做成的、像照片一样的公寓。如果找不到 `rtvs` 命令，用 `python -m rtvs`。`rtvs guide zh` 会打印这份指南，没有网络也能读。
 
 没有机器人也能看到效果（每个大约一分钟）：
 
