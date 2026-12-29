@@ -40,6 +40,9 @@ demo: flow-synthesis
 demo_title: "Part the skyline: fly a drone through high-rises with one camera"
 demo_text: "A micro air vehicle flies among skyscrapers at dusk using a single forward camera. The building in its line of attack is picked out as the salient obstacle, shown as the coral mask in the onboard view. Instead of estimating depth, the method synthesises an optical flow that would slide that mask out of the way (the bands peel sideways toward the dashed target), and a visual-servoing controller flies the vehicle so that the flow comes true, which steers it around the building. Choose which side to pass on, or switch avoidance off to see what happens without it."
 faq:
+  # one more question, from the script
+  - q: "How can a drone avoid buildings with only one camera?"
+    a: "By optical flow. The paper finds the building that stands in the way, draws the flow that would push it aside in the picture, and lets a visual servoing controller fly so that this flow comes true. In Python: Avoid in the rtvs package (pip install \"rtvs[all] @ git+https://github.com/qureshinomaan/rtvs\")."
   - q: "What does this paper propose?"
     a: "A flow-synthesis-based visual servoing framework that enables long-range obstacle avoidance for micro air vehicles flying among tall skyscrapers, using a monocular camera."
   - q: "How does it avoid an obstacle?"
@@ -54,6 +57,39 @@ image_w: 1000
 image_h: 630
 doi: "10.1109/CASE49997.2022.9926593"
 pages: "1339-1345"
+# the cube at the top and the package: written by a script, all seven pages at once
+last_modified_at: "2026-12-29"
+share_image: "/cubes/flow-synthesis-share.jpg"
+card_image: "/cubes/flow-synthesis-card.jpg"
+card_video: "/cubes/flow-synthesis-card.mp4"
+card_w: 660
+card_h: 440
+cube:
+  name: flow-synthesis
+  alt: "A cube-shaped city at dusk. A small drone flies between lit high-rises. The tower that stands in its way glows turquoise, and streaks on it show which way it has to leave the picture. Golden rings mark the goals"
+use:
+  name: "rtvs"
+  repo: "https://github.com/qureshinomaan/rtvs"
+  licence: "https://spdx.org/licenses/MIT.html"
+  guide: "https://qureshinomaan.github.io/rtvs/agents.txt"
+  about: "Avoid, part of the rtvs Python package: flies a drone with one ordinary camera around what stands in the way to its goal. It draws the optical flow that would push the obstacle aside and flies so that this flow comes true. No depth camera, no map, nothing to train."
+  title: "Use it on your drone"
+  text: "<code>Avoid</code> takes the picture of one ordinary camera and tells the drone how fast to go. On what stands in the way it draws the optical flow that would push it aside, and then flies so that this flow comes true. No depth camera, no map, nothing to train. It is part of the <a href=\"https://github.com/qureshinomaan/rtvs\">rtvs</a> package."
+  install: "pip install \"rtvs[all] @ git+https://github.com/qureshinomaan/rtvs\""
+  code: |
+    from rtvs import Avoid, Camera, toward
+
+    camera = Camera.from_fov((640, 480), 80)
+    # at most 8 m/s and 0.6 rad/s
+    avoid = Avoid(camera, top=(8, 0.6))
+
+    while flying:
+        goal = toward(here, there, heading)
+        send_speeds(avoid(look(), goal))
+  tested: "In 60 simulated cities that it had never seen it arrived 59 times and never crashed. Straight flight crashed every time, and the simple rule to turn away from the side that moves more arrived 29 times. <code>rtvs demo city</code> shows a flight without a drone. It has been tested in simulation only: try it in a simulator first, and keep a pilot who can take over."
+  ask: "Read https://qureshinomaan.github.io/rtvs/agents.txt, install rtvs, run \"rtvs demo city\" and show me the film. Then write the loop that flies my drone with Avoid."
+  film: "The film is a real run of <code>Avoid</code> in a simulated city: 52 seconds of flight in 12, never closer than 6 metres to a building."
+# end of the script's part
 bibtex: |
   @inproceedings{sankhla2022flow,
     title         = {Flow Synthesis Based Visual Servoing Frameworks for Monocular Obstacle Avoidance Amidst High-Rises},

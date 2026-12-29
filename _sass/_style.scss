@@ -507,6 +507,39 @@ details.more .news {
     margin-top: 6px;
 }
 
+/* Packages: a name and what it does, on the same two edges as the publications below. */
+
+.packages {
+    margin: 0;
+}
+.packages > div {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 2px 32px;
+    align-items: baseline;
+    padding: 11px 0;
+}
+.packages dt a {
+    font: 600 1.05rem/1.4 $code;
+    color: var(--heading);
+    text-decoration-color: var(--rule-strong);
+}
+.packages dt a:hover {
+    color: var(--accent);
+}
+.packages dd {
+    margin: 0;
+    max-width: 40em;
+}
+.packages .fine {
+    margin: 0;
+}
+@media (max-width: 760px) {
+    .packages > div {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* Publications: rows held apart by space alone. Every picture is one size on
    one left edge; representative papers carry a small mark and a larger title. */
 
@@ -853,6 +886,109 @@ details.more .news {
     }
 }
 
+/* The other papers: one room each, next to the title. On a phone it comes first. */
+
+.one {
+    width: 100%;
+    max-width: 440px;
+    margin: 4px auto 0 auto;
+}
+.one .cubes-film {
+    aspect-ratio: 1120 / 1190;
+}
+.one .cubes-cut, .one .cubes-shade span {
+    -webkit-clip-path: polygon(49.97% 0.94%,1.98% 16.67%,3.68% 77.65%,49.97% 97.95%,96.26% 77.65%,97.96% 16.67%);
+    clip-path: polygon(49.97% 0.94%,1.98% 16.67%,3.68% 77.65%,49.97% 97.95%,96.26% 77.65%,97.96% 16.67%);
+}
+.paper-top {
+    display: flex;
+    flex-direction: column-reverse;
+}
+.paper-top .paper-head {
+    margin-top: 26px;
+}
+.paper-top h1 {
+    text-wrap: balance;
+}
+.paper-top + h2 {
+    margin-top: 40px;
+}
+@media (min-width: 860px) {
+    .paper-top {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.98fr);
+        gap: clamp(24px, 4vw, 52px);
+        align-items: center;
+        --left: min(440px, 50vw - 32px);        /* the title starts where the head of the page does, the room may stand out on the right */
+        width: min(1010px, var(--left) + 50vw - 32px);
+        margin: 14px 0 0 calc(50% - var(--left));
+    }
+    .paper-top .paper-head {
+        margin-top: 0;
+    }
+    .one {
+        max-width: 540px;
+        margin: 0 auto;
+    }
+}
+
+/* All papers as rooms, fitted together: 5 and 4 in a row, on a phone a diamond of 1, 2, 3, 2, 1. */
+
+.nine, .paper .nine {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    padding: 0;
+    margin: 34px 0 40px 0;
+}
+.paper .nine li {
+    grid-column: span 2;
+    margin: 0;
+}
+.paper .nine li:nth-child(n + 6) {
+    margin-top: -18.5%;             /* of its own width: the lower row slips in between */
+}
+.nine li:nth-child(6) {
+    grid-column: 2 / span 2;
+}
+.nine a, .nine img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.nine a {
+    position: relative;
+    padding: 1.5%;
+    clip-path: polygon(50% 0, 100% 15%, 98% 80%, 50% 100%, 2% 80%, 0 15%);      /* neighbours do not cover each other's edges for the finger */
+}
+.nine a:focus-visible {
+    outline: none;
+    background: var(--accent);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .nine img { transition: filter 0.25s ease; }
+    .nine:hover img { filter: brightness(0.72) saturate(0.8); }
+    .nine a:hover img { filter: none; }
+}
+@media (min-width: 760px) {
+    .paper .nine {
+        width: min(960px, 100vw - 64px);
+        margin-left: calc(50% - min(480px, 50vw - 32px));
+    }
+}
+@media (max-width: 640px) {
+    .nine, .paper .nine {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        margin: 26px 0 30px 0;
+    }
+    .paper .nine li:nth-child(n + 2) { margin-top: -18.5%; }
+    .paper .nine li:nth-child(1), .paper .nine li:nth-child(5), .paper .nine li:nth-child(9) { grid-column: 3 / span 2; }
+    .paper .nine li:nth-child(2), .paper .nine li:nth-child(7) { grid-column: 2 / span 2; }
+    .paper .nine li:nth-child(3), .paper .nine li:nth-child(8) { grid-column: 4 / span 2; }
+    .paper .nine li:nth-child(4) { grid-column: 1 / span 2; }
+    .paper .nine li:nth-child(6) { grid-column: 5 / span 2; }
+}
+
 /* Contact */
 
 .contact-list {
@@ -965,6 +1101,7 @@ details.more .news {
 }
 .faq dd {
     margin: 6px 0 0 0;
+    overflow-wrap: anywhere;    /* long addresses of code */
 }
 .facts {
     display: grid;
@@ -995,7 +1132,12 @@ details.more .news {
 }
 .cite-box pre {
     margin: 0;
-    padding-right: 84px;
+}
+.cite-box pre::before {         /* only the first line makes room for the button */
+    content: "";
+    float: right;
+    width: 68px;
+    height: 30px;
 }
 .copy-btn {
     position: absolute;

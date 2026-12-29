@@ -1,0 +1,13 @@
+{%- comment -%} How to use the paper on a robot: the package, a few lines of code, and how well it did. All words come from `use` in the paper's front matter, and go into the text versions for agents as well. {%- endcomment -%}
+{%- assign u = page.use -%}
+<h2 id="package">{{ u.title }}</h2>
+<p>{{ u.text }}</p>
+{% if u.install %}<div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-get">Copy</button><pre><code id="code-get">{{ u.install | strip | escape }}</code></pre></div>{% endif %}
+{% if u.code %}<div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-pkg">Copy</button><pre><code id="code-pkg">{{ u.code | strip | escape }}</code></pre></div>{% endif %}
+<p>{{ u.tested }}</p>
+{% if u.ask %}<p class="ask">Or paste this into your coding agent:</p>
+<div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-ask">Copy</button><pre class="wrap"><code id="code-ask">{{ u.ask | strip | escape }}</code></pre></div>{% endif %}
+<p class="fine">{{ u.film }}</p>
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "SoftwareSourceCode", "@id": "{{ page.url | absolute_url }}#package", "name": {{ u.name | jsonify }}, "description": {{ u.about | strip | jsonify }}, "programmingLanguage": "Python", "url": "{{ page.url | absolute_url }}#package", "codeRepository": "{{ u.repo }}"{% if u.licence %}, "license": "{{ u.licence }}"{% endif %}, "image": "{{ page.share_image | absolute_url }}", "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "keywords": {{ page.keywords | join: ", " | jsonify }} }
+</script>

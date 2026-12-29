@@ -1,0 +1,172 @@
+# tablework: three tools for a robot arm at a table
+
+> Which thing first, how to get one out from behind the others, and how to do what a video shows. `order` finds the order of pick-and-place jobs in which the robot's joints travel least, with the joint angles for every stop (IJCNN 2023). `Push` moves a thing across the table by striking it, around what stands in the way, and learns from every strike how far it slides (CASE 2023). `watch` works out from one video where a hand took a thing, and gives a path that the robot can repeat (IROS 2022). Needs only numpy: no training, no graphics card, no simulator. By M. Nomaan Qureshi; the papers are by him and his co-authors.
+
+What do you want to do?
+
+- "Put these ten things away as fast as possible", "in which order?": section 2, `order`.
+- "Empty the table into the bin, two things at a time": section 2, `order(..., bin=, carry=2)`.
+- "Which joint angles bring the hand there?": section 3, `Arm`.
+- "The mug is too wide to grasp, or stands behind others: push it over there": section 4, `Push`.
+- "Here is a video of somebody putting a box on another. Do the same": section 5, `watch`.
+
+## 1. Install (once, a few seconds)
+
+```
+pip install "tablework[all] @ git+https://github.com/qureshinomaan/tablework"
+tablework check
+```
+
+`tablework check` ends with `"ok": true` when everything works. Without `[all]` there are no pictures as .png and no practice table; everything else works. If `tablework` is not found, use `python -m tablework`.
+
+See it work without a robot (a few seconds each):
+
+```
+tablework demo push          # a thing slides around others on a simulated table: push.gif
+tablework demo order         # the same ten things in two orders: order.png
+tablework demo watch         # a made-up video, and where the thing in it was: watch.png
+```
+
+## 2. Which thing first? `order`
+
+Two places that are close for the hand can be far apart for the joints. `order` counts what the joints travel. It looks at several postures for every stop and finds the best order and the best postures together.
+
+```python
+from tablework import order
+
+jobs = [([0.45, 0.20, 0.12], [0.50, -0.30, 0.12]),      # (pick, place): x, y, z in metres, in the robot's base
+        ([0.30, -0.35, 0.12], [0.60, 0.20, 0.12]),       # the point between the fingers; the hand points down
+        ([0.55, 0.35, 0.12], [0.35, -0.15, 0.12])]
+
+plan = order("ur5e", jobs)
+print(plan)                 # order [2, 1, 0]: the joints travel ... rad, ... s at full speed; the usual way ... rad, ... s
+plan.order                  # which job comes when
+plan.stops, plan.joints     # every pick and place in turn, and the joint angles there (radians)
+plan.picture("ur5e").save("plan.png")      # look at it: x and y of the robot are drawn in
+```
+
+- Arms that are built in: `franka` (Panda), `ur5e`, `xarm7`, `gen3`, each in its controller's own base frame, with z = 0 where it is screwed on. For the UR5e that is what the teach pendant shows as "Base"; ROS turns `base_link` by 180 degrees against it. Yours: section 3.
+- What is "the hand"? The point between the fingers. For `franka` that is the Franka Hand's (0.1034 m from the flange), for `ur5e` 0.16 m from the flange, for `xarm7` its own gripper's (0.172 m), for `gen3` the flange itself. Another gripper: `Arm("ur5e", tool=0.145)`, `--tool 0.145`.
+- Everything into one bin, two things at a time: `order(arm, picks, bin=[0.1, 0.5, 0.25], carry=2)`; then `plan.order` is a list of trips.
+- The robot is not at its home: `start=[...]`, joint angles in radians.
+- From the hand's place, not pointing down: `down=False`.
+- Up to eleven jobs it finds the best order among all of them, in half a second. With more, it starts from the order that a small network suggests, which has learned the joint distances as in the paper, and betters it: 25 jobs take a few seconds.
+- `how="learned"` is the paper's way: the network's distances decide the order, then come the joint angles.
+- From the command line: `tablework order --arm ur5e --jobs "0.45,0.2,0.12 > 0.5,-0.3,0.12; 0.3,-0.35,0.12 > 0.6,0.2,0.12" --picture plan.png`, or `--jobs jobs.json` with `[[pick, place], ...]`.
+
+What it saves: with ten random jobs, the joints travelled 11 % less on average than the usual way (the order that is shortest for the hand, then at every stop the nearest joint angles); between 4 % (UR5e, shelves) and 19 % (Franka, jobs all around it). `plan.usual` has the numbers for your jobs.
+
+`joints` are postures at the stops, not a finished motion. Drive between them with your own motion planner, or with `arm.over(a, b, lift=0.1)`: straight for the joints, while the hand goes up, over and down again. **Nothing here knows what stands in the way**: look at the lift and go slowly the first time.
+
+## 3. Your arm: `Arm`
+
+```python
+from tablework import Arm, learn, order
+
+arm = Arm.load("my_robot.urdf", hand="tool0", tool=(0, 0, 0.12), home=[0, -1.57, 1.57, -1.57, -1.57, 0])
+arm.where(arm.home)[:3, 3]            # where the hand is then: compare with the real robot before you go on
+arm.reach([0.4, 0.1, 0.2])            # joint angles for a place, near the home posture; near= for another one
+
+learn(arm)                            # once, about a minute: the fast planner for many jobs
+arm.save("my_arm.json")               # later: Arm.load("my_arm.json")
+order(arm, jobs)
+```
+
+- `hand`: the last link of the URDF. `tool`: from there to the point between the fingers. The hand has to point along the z axis of `hand`; otherwise give `tool` as a 4 x 4 matrix.
+- MuJoCo files work too: `Arm.load("robot.xml", hand="attachment_site")`, needs `pip install mujoco`.
+- Command line: `tablework reach --arm ur5e --at=0.4,0.1,0.2`, `tablework learn --robot my_robot.urdf --hand tool0 --out my_arm.json`, and `--robot my_arm.json` for the others.
+
+## 4. Push it there: `Push`
+
+For things that are too wide, too flat or too hidden to grasp. The planner looks at the scene and finds the way; the controller looks only at the thing and learns how it slides. You strike, it looks where the thing has come to rest, and says where to strike next.
+
+```python
+from tablework import Push
+
+push = Push(goal=(0.60, 0.30), obstacles=[(0.50, 0.00, 0.05), (0.45, 0.15, 0.04)], size=0.035)      # circles: x, y, radius; metres
+while (s := push(where_is_it())):              # where the middle of the thing is now: x, y
+    go_above(s.start)                          # behind the thing, not touching it; then down to the table
+    strike(s.direction, s.speed, s.through)    # straight on at s.speed (m/s) until contact, s.through metres further, then stop and up
+print(push.arrived, push.why)
+```
+
+- `where_is_it()` is yours: a camera from above, or a marker. Wait until the thing lies still. A few millimetres of error are fine.
+- What is in the way can also be a polygon, `[(x, y), (x, y), (x, y), ...]`. `size` is the thing's radius: for a box take half its diagonal.
+- `corners=((0.25, -0.45), (0.85, 0.45))`: where the middle of the thing may be. `tool=0.012`: the striker's radius, for instance closed fingers. `top=1.6`: the fastest your robot can strike, m/s; with less it takes more strikes.
+- The tool has to reach its speed on a few centimetres. If your robot cannot, set `top` lower.
+- `push.picture().save("push.png")` draws what it sees and wants.
+- Your own controller, trained or not: `controller=`, an object with `strike(distance) -> (speed, through)` and `learn(speed, through, wanted, moved)`, like `tablework.Slide`.
+
+One strike at a time, from the command line:
+
+```
+tablework push --at=0.40,-0.30 --goal=0.60,0.30 --obstacles="0.50,0.00,0.05; 0.45,0.15,0.04" --memory mug.json --picture push.png
+```
+
+answers with the strike, or with `"done": true` and why. Call it again with the new `--at` and the same `--memory`.
+
+How well it works, in simulation: on 200 of 200 random tables it brought the thing to the goal without touching anything, typically with 4 strikes and 5 mm off, without knowing friction or weight. With a camera that is 3 mm off and strikes that are 5 % too slow or too fast: 195 of 200.
+
+## 5. Do what a video shows: `watch`
+
+One camera tells in which direction a thing is, not how far away. Physics tells the rest: things do not float, what nobody holds lies still, and a hand moves smoothly.
+
+You bring the video as masks: for every picture, which pixels are the hand (1), the thing that is moved (2) and, if it is put on or next to another thing, that one (3); everything else is 0. Any video segmentation model does it, SAM 2 for example: click on hand, thing and other thing in one picture, let it follow them, and save one .png per picture.
+
+```python
+from tablework import Arm, Eye, watch
+
+seen = watch("masks/", size=(0.07, 0.07, 0.07), other=(0.12, 0.12, 0.06), eye=Eye(fov=66, down=40))
+print(seen)                               # picture 14: taken; lifted 9 cm, carried 31 cm; picture 47: on the other thing. ...
+seen.picture().save("seen.png")           # look at it: the white outlines must lie on the thing
+
+way = seen.between(pick=(0.50, 0.20, 0.10), place=(0.45, -0.25, 0.16))      # the same motion, between two places in front of your robot
+joints = Arm("franka").follow(way)        # joint angles for every point; close the gripper before the first, open it after the last
+```
+
+- `size`: of the thing, in metres: a box (x, y, z) or a cylinder (diameter, height). `other`: of the other thing. Measure them or estimate them; all lengths go by them. A mug is a cylinder; handles do little harm.
+- `Eye(fov=, down=)`: how wide the camera sees across the picture, in degrees (a phone held upright about 50, across about 65), and how steeply it looks down. Leave `down` out if you do not know it: it is worked out too, less exactly.
+- `between(pick, place)`: `pick` and `place` are places for the hand in your robot's base, where the thing stands in front of it and where it should go. The way in between is turned and stretched so that it fits. Without `place`: the motion of the video as it is, turned by `turn=` degrees.
+- `seen.path` has the middle of the thing in every picture, `seen.first` and `seen.last` the pictures in which it was taken and put down, `seen.onto` what it stands on in the end, `seen.warnings` what to be careful about.
+- The camera must stand still, and one thing is moved once. The thing is taken to stay upright; pouring and turning over are not understood.
+- 20 to 100 pictures are enough: take every third of a phone's video.
+
+From the command line, with coloured masks:
+
+```
+tablework watch masks/ --size 0.07,0.07,0.07 --other 0.12,0.12,0.06 --fov 66 --colors "hand=0,128,0 thing=128,0,0 other=0,0,128" \
+    --pick=0.5,0.2,0.1 --place=0.45,-0.25,0.16 --arm franka --picture seen.png --out motion.json
+```
+
+How well it works: on 200 made-up videos with ragged masks it was typically 4 mm off, 9 mm when it had to work out the camera's tilt itself, and always right about what the thing was put on. With sizes that are up to 10 % wrong, a wrong lens and worse masks: typically 27 mm, and right in 180 of 200. Repeated between the true places, the way is 1 to 2 cm off in the middle and exact at both ends. It has seen one real video so far.
+
+## 6. If something looks wrong
+
+- "cannot bring its hand to ...": out of reach, or below the table for this arm. Check that the places are in the robot's base, in metres, with z up. `plan.picture(arm)` shows x and y.
+- The hand is off by a constant: `tool` is wrong. Compare `arm.where(q)` with what the robot says for the same joint angles.
+- "the goal is too close to an obstacle or to the edge of the table": smaller `gap`, or `corners` further out.
+- "nothing to strike": something keeps the tool from getting behind the thing. Remove it, or push from another place first.
+- The thing always goes too far or not far enough: the speed at the contact is not what was asked for. Check what your robot really does.
+- It turns to one side: the tool does not hit the middle. Up to a few degrees are learned.
+- `watch` says that the outlines do not fit: the size is wrong, or the masks show something else. Look at `seen.picture()`.
+- "cannot follow this way": pick or place is too far out, or too low. Try `arm.reach(pick)` and `arm.reach(place)` first.
+
+## 7. What is not in here
+
+No collision checks for the arm, no segmentation of pictures, no grasping, no motion between the stops except `arm.over`. This was written anew after the three papers and tested in simulation, not on a robot. What differs from them: `order` chooses order and joint angles together, while the paper first plans the order with learned distances (here `how="learned"`). The paper's push controller was trained with reinforcement learning, while the one here learns two numbers from its own strikes. And `watch` compares outlines of boxes and cylinders, while the paper renders the scene, lets hand and things move by differential equations and finds their sizes too. The authors' code for that paper: https://github.com/petrikvladimir/video_skills_learning_with_approx_physics
+
+## 8. Cite
+
+`tablework cite` prints the BibTeX.
+
+For `order`:
+
+P. Thakur, M. N. Qureshi, A. K. Singh, Y. V. S. Harish, P. Katara, H. Masnavi, K. M. Krishna, B. Bhowmick, "Learning Arc-Length Value Function for Fast Time-Optimal Pick and Place Sequence Planning and Execution", IJCNN 2023, https://doi.org/10.1109/IJCNN54540.2023.10191434
+
+For `Push`:
+
+V. R. Mandadi, K. Saha, D. Guhathakurta, M. N. Qureshi, A. Agarwal, B. Sen, D. Das, B. Bhowmick, A. Singh, M. Krishna, "Disentangling Planning and Control for Non-Prehensile Tabletop Manipulation", CASE 2023, https://doi.org/10.1109/CASE56687.2023.10260462
+
+For `watch`:
+
+V. Petrik, M. N. Qureshi, J. Sivic, M. Tapaswi, "Learning Object Manipulation Skills from Video via Approximate Differentiable Physics", IROS 2022, https://doi.org/10.1109/IROS47612.2022.9982084

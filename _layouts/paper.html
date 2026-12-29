@@ -11,6 +11,7 @@ layout: default
 {%- endfor -%}
 <article class="paper">
   {% if page.visual == "splatsim" %}{% include splatsim-stage.html %}{% elsif page.visual == "garden" %}{% include rtvs-cubes.html top=true %}{% endif %}
+  {% if page.cube %}<div class="paper-top">{% endif %}
   <header class="paper-head">
     <p class="breadcrumb"><a href="{{ '/' | relative_url }}">Nomaan Qureshi</a> <span aria-hidden="true">/</span> <a href="{{ '/research/' | relative_url }}">Research</a></p>
     <p class="pub-venue"><span class="badge">{{ page.venue_short | default: page.year }}</span>{% if page.note %}<span class="badge badge-accent">{{ page.note }}</span>{% endif %}</p>
@@ -20,6 +21,7 @@ layout: default
     <p class="pub-links">
       <a class="pill" href="{{ page.paper_link }}">Paper</a>
       {% if page.demo %}<a class="pill pill-accent" href="#sim">Interactive visual</a>{% endif %}
+      {% if page.use or page.package_at %}<a class="tlink" href="{{ page.package_at | default: '#package' }}">Package</a>{% endif %}
       {% if page.arm_demo %}<a class="tlink" href="#arm">Arm simulator</a>{% endif %}
       {% if page.pdf_link %}<a class="tlink" href="{{ page.pdf_link }}">PDF</a>{% endif %}
       {% if page.doi %}<a class="tlink" href="https://doi.org/{{ page.doi }}">DOI</a>{% endif %}
@@ -29,10 +31,12 @@ layout: default
       <a class="tlink" href="#cite">Cite</a>
     </p>
   </header>
+  {% if page.cube %}{% include cube.html %}</div>{% endif %}
 
   <h2 id="in-short">In short</h2>
   <p class="lede">{{ page.tldr }}</p>
 
+  {% if page.use %}{% include package.html %}{% endif %}
   {% if page.visual == "garden" %}
   {% include rtvs-garden.html %}
   {% elsif page.visual == "splatsim" %}

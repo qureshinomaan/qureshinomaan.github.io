@@ -18,7 +18,9 @@
 - `calibrate(move, look)`: finds out how the camera sits on the robot, from six small moves and without a printed board
 - `Flow()`: optical flow, NeuFlow v2 without a graphics card, or RAFT
 - `Servo(goal_picture, setup)`: returns speeds for the robot until its camera sees the goal picture
-- The guide on the web: https://raw.githubusercontent.com/qureshinomaan/rtvs/main/AGENTS.md
+- `Avoid(camera)`: speeds for a drone with one camera, around what stands in the way (CASE 2022)
+- `Imagine(draw, setup)`: the Imagine2Servo loop around any image model (IROS 2024)
+- The whole guide: https://qureshinomaan.github.io/rtvs/agents.txt
 - Tested in simulation, not on a real robot yet. It has no collision checks.
 
 The one-file versions below are for learning and for the live scene. They share the import name `rtvs`: do not put `rtvs.py` next to your script when you use the package.

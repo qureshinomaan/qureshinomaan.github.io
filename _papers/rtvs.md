@@ -1,6 +1,7 @@
 ---
 layout: paper
 last_modified_at: "2026-12-28"
+package_at: "#package"
 share_image: "/images/rtvs-share.jpg"
 title: "RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing"
 short: "RTVS"

@@ -1,6 +1,5 @@
 ---
 layout: paper
-last_modified_at: "2026-12-24"
 title: "Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks"
 short: "Imagine2Servo"
 description: "Imagine2Servo lets a robot imagine what it should see next. A fine-tuned image-editing diffusion model turns the current camera view and a text instruction into a sub-goal image, and visual servoing moves the robot until the camera matches it. No goal image is needed in advance. IROS 2024 (Oral)."
@@ -45,6 +44,9 @@ demo: imagine2servo
 demo_title: "Simulator: imagine a sub-goal, servo to it, repeat, in a real scene"
 demo_text: "Servoing only works when the goal image overlaps what the camera currently sees. Here the camera starts on a poster on the wall of a real, captured robot workspace, and the task goal is a mark on the table, so the two images share nothing and servoing straight to the goal has no flow to follow. Imagine2Servo instead generates a nearby sub-goal image, servos to it, and repeats until the task is done. In this toy version a renderer of the captured scene plays the role of the diffusion model that imagines the sub-goal images."
 faq:
+  # one more question, from the script
+  - q: "How do I run Imagine2Servo on my own robot?"
+    a: "With Imagine in the Python package rtvs (pip install \"rtvs[all] @ git+https://github.com/qureshinomaan/rtvs\"). You bring an image editing model, for instance InstructPix2Pix trained on your recordings as in the paper; the package makes the training pairs, checks every drawn picture and moves the robot until its camera sees it. The research code of the paper is at https://github.com/pranjali-pathre/Imagine2Servo."
   - q: "Is Imagine2Servo a world model?"
     a: "Not in the full sense, but it is closely related. Like a world model, it predicts a future observation: a diffusion model takes the current camera image and a text instruction and generates the view the robot should reach next. The paper calls this a visual foresight model. Unlike a world model used for planning, it does not predict the outcome of each possible action. A visual servoing controller works out the motion that makes the camera match the imagined view."
   - q: "How can an image generation or image editing model control a robot?"
@@ -80,6 +82,40 @@ image_w: 640
 image_h: 480
 doi: "10.1109/IROS58592.2024.10802688"
 pages: "13466-13472"
+# the cube at the top and the package: written by a script, all seven pages at once
+last_modified_at: "2026-12-29"
+share_image: "/cubes/imagine2servo-share.jpg"
+card_image: "/cubes/imagine2servo-card.jpg"
+card_video: "/cubes/imagine2servo-card.mp4"
+card_w: 660
+card_h: 440
+cube:
+  name: imagine2servo
+  alt: "A cube-shaped dining room at dusk with a robot arm. A golden frame shows the view that the camera should reach next, coloured light shows which way things still have to go, and the picture of that view hangs on the wall. On the base stands: go to the cactus"
+use:
+  name: "rtvs"
+  repo: "https://github.com/qureshinomaan/rtvs"
+  licence: "https://spdx.org/licenses/MIT.html"
+  guide: "https://qureshinomaan.github.io/rtvs/agents.txt"
+  about: "Imagine, part of the rtvs Python package: the Imagine2Servo loop around any image model. The model draws what the camera should see next, the package checks whether a camera could see that from near here, and visual servoing moves the robot until it does."
+  title: "Use it on your robot"
+  text: "<code>Imagine</code> is the loop of the paper around an image model of your choice. The model draws what the camera should see next. The package checks that a camera could see this from near here, and moves the robot until it does. Then the model draws again. It is part of the <a href=\"https://github.com/qureshinomaan/rtvs\">rtvs</a> package."
+  install: "pip install \"rtvs[all] @ git+https://github.com/qureshinomaan/rtvs\""
+  code: |
+    from rtvs import Imagine, Setup
+
+    def draw(picture, words):
+        ...    # any image editing model
+
+    setup = Setup.load("robot.json")
+    robot = Imagine(draw, setup)
+    while not robot.done:
+        v = robot(look(), "go to the red mug")
+        send_speeds(v)
+  tested: "WORDS The package brings no image model. <code>rtvs pairs</code> turns your recordings into training pictures for InstructPix2Pix, the model of the paper, and <code>from_diffusers</code> plugs the trained model in. It has been tested in simulation, not on a real robot yet."
+  ask: "Read https://qureshinomaan.github.io/rtvs/agents.txt, section 5. You are the image model: take the picture now.png, draw the view from 20 cm closer to the red mug, check it with \"rtvs possible\", and tell me what to send to the robot with \"rtvs step\"."
+  film: "In the film, the pictures of the next view come from the room itself, spoiled a little. They stand in for the image model. The room is cut from <a href=\"https://superspl.at/view?id=cdcec084\">a splat apartment</a> by Stephane Agullo (<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>). Robot: MuJoCo Menagerie."
+# end of the script's part
 bibtex: |
   @inproceedings{pathre2024imagine2servo,
     title         = {Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks},

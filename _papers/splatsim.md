@@ -1,6 +1,7 @@
 ---
 layout: paper
 last_modified_at: "2026-12-25"
+package_at: "#use"
 share_image: "/images/splatsim-share.jpg"
 title: "SplatSim: Zero-Shot Sim2Real Transfer of RGB Manipulation Policies Using Gaussian Splatting"
 short: "SplatSim"

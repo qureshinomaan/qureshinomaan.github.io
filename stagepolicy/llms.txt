@@ -1,0 +1,106 @@
+# stagepolicy: policies for manipulation tasks with stages
+
+> Reach, grip, lift, carry, let go: a task has stages, and one network for all of them gets stuck in the middle. Two small changes to a policy network help. `TimeIndexed` gives it several heads and lets the time decide which one acts. `SequencedLDS` lets it set goals for a few learned linear systems, one after the other, that pull the robot there smoothly. Both are ordinary PyTorch modules, for reinforcement learning and for learning from demonstrations. By M. Nomaan Qureshi, Ben Eisner and David Held; this package by M. Nomaan Qureshi.
+
+What do you want to do?
+
+- "My policy learns to pick it up, but never puts it down", "PPO gets stuck half-way": section 2.
+- "Use it with Stable-Baselines3": section 3. "With my own training loop": section 2.
+- "Learn from demonstrations": section 4.
+- "Smooth motions that end at a goal": `SequencedLDS`, section 5.
+- "Is it any better? Compare my policy with these": section 6.
+
+## 1. Install (once)
+
+```
+pip install "stagepolicy @ git+https://github.com/qureshinomaan/stagepolicy"
+stagepolicy check
+```
+
+Needs PyTorch and numpy. `stagepolicy check` ends with `"ok": true` when everything works, after about ten seconds. If `stagepolicy` is not found, use `python -m stagepolicy`. See it work: `stagepolicy demo` teaches a plain policy and a time-indexed one to put a lid on a pot, by trying, in a few minutes on a laptop.
+
+## 2. In your own training loop
+
+```python
+import torch
+from stagepolicy import TimeIndexed
+
+policy = TimeIndexed(obs=39, act=4, heads=3)          # a torch module; hidden=(128, 128) by default
+
+t = step / horizon                                    # how much of the episode is over: a tensor (B,), 0 to 1
+action = policy(obs, t)[:, 0]                         # obs (B, 39) -> (B, 1, 4) -> (B, 4), the mean of the action
+```
+
+- Everything else in your loop stays as it is: the same loss, the same noise, the same critic. It helps if the critic sees `t` as one more input.
+- `heads`: about as many as the task has stages. 3 is a good start. Every head gets an equal part of the episode, so `horizon` should be about as long as the task takes. With a far too long horizon the first head has to do everything alone.
+- `policy.all(obs)` shows what every head would do, `policy.which(t)` which one is in charge.
+- Feeding the time in as one more number does not do the same: see the table in section 6.
+- The same loop, ready to use, for environments that step many at a time: `from stagepolicy.learn import ppo`; `ppo(policy, env, steps=1_000_000)`. `env` needs `many, horizon, obs, act, reset() -> obs, step(actions) -> (obs, reward), t, success`, like `stagepolicy.practice.Practice`.
+
+## 3. With Stable-Baselines3
+
+```python
+import gymnasium as gym
+from stable_baselines3 import PPO
+from stagepolicy.sb3 import TimeIndexedPolicy, WithTime
+
+env = WithTime(gym.make("..."), horizon=500)          # adds the time as the last number of the observation
+model = PPO(TimeIndexedPolicy, env, policy_kwargs=dict(heads=3), learning_rate=3e-4)
+model.learn(1_000_000)
+```
+
+Only the choice of the head and the critic see the time. For actions that are numbers (Box), with PPO and A2C.
+
+## 4. From demonstrations
+
+```python
+from stagepolicy.learn import clone
+
+clone(policy, obs, act, t)          # numpy arrays (steps, episodes, ...): observations, actions, and t from 0 to 1
+```
+
+## 5. `SequencedLDS`
+
+The network does not act itself. Every few steps it sets a goal, and a linear system pulls the robot there: y' = R (y - goal) + push. R is learned, and built so that it only ever pulls inwards. A few systems take turns, chosen by the time.
+
+```python
+from stagepolicy import SequencedLDS
+
+policy = SequencedLDS(obs=39, act=4,
+                      state=[0, 1, 2, 3],             # which entries of the observation the actions change: here hand x, y, z and gripper
+                      scale=[0.01, 0.01, 0.01, -0.1], # by how much an action of 1 changes each of them in one step; negative if it goes down
+                      horizon=500, units=3, steps=5)
+
+actions = policy(obs, t)                              # (B, 5, 4): five actions, to be carried out one after the other; then ask again
+```
+
+- Get `state` and `scale` right, in the units of the observation. This is the usual mistake: send an action of 1 for one dimension at a time and look at what changes.
+- `policy.goals(obs)` shows where the systems pull, `policy.rule()` the matrices.
+- Its matrices learn faster with their own learning rate, as in the paper: `torch.optim.Adam(stagepolicy.learn.groups(policy, 3e-4, 1e-3))`. `ppo` and `clone` do that by themselves.
+
+## 6. Does it help? The practice tasks
+
+Four small tabletop tasks that need only numpy: `lid` (put the lid on the pot and let go), `ring` (put the ring over the peg), `bin` (over the wall into the other bin), `push`. They are modelled on box-close, assembly, bin-picking and push of Meta-World, which the papers used, but are much simpler: no physics engine.
+
+RESULTS
+
+Compare your own: `stagepolicy race --policy mine.py:make --policy TimeIndexed --task lid --seeds 3`, where `make(env)` returns a torch module that turns `(obs, t)` into `(B, steps, act)` and has `steps`, usually 1.
+
+## 7. If something looks wrong
+
+- Nothing is learned at all: is `t` really between 0 and 1, and does it grow during the episode? Are observations around 1 in size?
+- It does well until a switch and then jumps: more heads or fewer, so that the switches fall between stages, or a horizon that fits the task better.
+- The episode can end early or take longer than planned: `t` is the time since the start divided by the planned length, at most 1. The last head then does the rest.
+- The robot is slower or faster than in training: the switches come at the wrong moment. The time counts steps, not progress. This is what the idea costs.
+
+## 8. Cite
+
+`stagepolicy cite` prints the BibTeX.
+
+For `TimeIndexed`:
+
+M. N. Qureshi, B. Eisner, D. Held, "On Time-Indexing as Inductive Bias in Deep RL for Sequential Manipulation Tasks", 2024, https://arxiv.org/abs/2401.01993
+
+For `SequencedLDS`:
+
+M. N. Qureshi, B. Eisner, D. Held, "Deep Sequenced Linear Dynamical Systems for Manipulation Policy Learning", ICLR 2022 Workshop on Generalizable Policy Learning in the Physical World, https://openreview.net/forum?id=rF-fT4pN1Wc

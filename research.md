@@ -11,6 +11,7 @@ permalink: /research/
   </header>
   <p class="lede">Papers by Nomaan Qureshi (M. Nomaan Qureshi), grouped by topic.</p>
   <p>Each paper page has a plain-language summary, questions and answers, an interactive visual and a BibTeX entry. The full list in order is on the <a href="/#publications">home page</a>, and the BibTeX for every paper is in <a href="/papers.bib">papers.bib</a>.</p>
+  {% include nine.html %}
   <p class="topic-jump">{% for t in site.data.topics %}<a class="tlink" href="#{{ t.slug }}">{{ t.name }}</a>{% endfor %}</p>
   {% assign papers = site.papers | sort: "order" %}
   {% for t in site.data.topics %}

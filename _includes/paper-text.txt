@@ -23,7 +23,24 @@
 ## In the author's words
 
 {{ p.tldr | strip }}
-{% if p.abstract %}
+{% if p.use %}
+## {{ p.use.title }}
+
+{{ p.use.text | strip_html }}
+{% if p.use.install %}
+```
+{{ p.use.install | strip }}
+```
+{% endif %}{% if p.use.code %}
+```python
+{{ p.use.code | strip }}
+```
+{% endif %}
+{{ p.use.tested | strip_html }}
+
+- Repository: {{ p.use.repo }}
+- Guide for agents: {{ p.use.guide }}
+{% endif %}{% if p.abstract %}
 ## Abstract
 
 {{ p.abstract | strip }}
