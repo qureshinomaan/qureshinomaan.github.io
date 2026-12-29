@@ -59,6 +59,19 @@ title: Nomaan Qureshi
     </details>
 </section>
 
+<section class="section" id="packages">
+    <h2>Packages</h2>
+    <p class="section-note">The ideas of the papers, ready to use. Each installs with one line, runs without a graphics card, and comes with a guide that coding agents can read.</p>
+    <dl class="packages">
+        {%- for k in site.data.packages %}
+        <div>
+            <dt><a href="{{ k.url | default: k.repo | default: k.guide | relative_url }}">{{ k.name }}</a></dt>
+            <dd>{{ k.does }} <span class="fine">After {% for s in k.papers %}{% assign url = '/papers/' | append: s | append: '/' %}{% assign p = site.papers | where: "url", url | first %}<a href="{{ url | relative_url }}">{{ p.venue_short }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}. <a href="{{ k.guide | relative_url }}">Guide for agents</a></span></dd>
+        </div>
+        {%- endfor %}
+    </dl>
+</section>
+
 <section class="section" id="publications">
     <h2>Publications</h2>
     <p class="section-note">Representative publications <span class="highlight-note">are highlighted</span>. "*" denotes equal contribution. Each paper has its own page with a summary, questions and answers, and an interactive visual. You can also browse <a href="/research/">by topic</a> or download the <a href="/papers.bib">BibTeX for all papers</a>.</p>
@@ -91,7 +104,8 @@ title: Nomaan Qureshi
             <div class="pub-links">
                 <a class="pill" href="{{ pub.paper_link }}">Paper</a>
                 {%- if pub.demo %}<a class="pill pill-accent" href="{{ pub.url | relative_url }}#sim">Interactive visual</a>{% endif %}
-                {%- if pub.project_link %}<a class="tlink" href="{{ pub.project_link }}">Project</a>{% endif %}
+                {%- if pub.use.code or pub.package_at %}<a class="tlink" href="{{ pub.url | relative_url }}{{ pub.package_at | default: '#package' }}">Package</a>{% endif %}
+                {%- if pub.project_link %}<a class="tlink" href="{{ pub.project_link }}">{{ pub.project_label | default: "Project" }}</a>{% endif %}
                 {%- if pub.code_link %}<a class="tlink" href="{{ pub.code_link }}">Code</a>{% endif %}
                 {%- if pub.video_link %}<a class="tlink" href="{{ pub.video_link }}">Video</a>{% endif %}
                 <button class="tlink" type="button" aria-expanded="false" aria-controls="info-{{ slug }}" onclick="toggleInfo(this)">Why?</button>

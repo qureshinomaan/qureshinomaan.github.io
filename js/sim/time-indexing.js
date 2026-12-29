@@ -67,15 +67,17 @@ mount((s) => {
       if (k === h) { o.strokeStyle = "rgba(216,201,164,0.95)"; o.lineWidth = 2.5; o.stroke(); }
     }
     o.restore();
-    // the heads: a trunk that branches into K outputs, only the active one lit
-    const bx = s.w - 130, by = 58;
-    o.fillStyle = "rgba(11,16,27,0.8)"; o.fillRect(bx - 106, by - 20, 222, K * 22 + 18);
-    s.text("policy", bx - 46, by + (K - 1) * 11, C.parch, 13, "right"); s.dot(bx - 36, by + (K - 1) * 11, 4, C.parch);
-    for (let k = 0; k < K; k++) {
-      const y = by + k * 22, on = k === h;
-      s.line(bx - 36, by + (K - 1) * 11, bx + 20, y, on ? C.coral : "rgba(114,117,155,0.7)", on ? 2 : 1);
-      s.dot(bx + 20, y, on ? 5 : 3.5, on ? C.coral : "rgba(114,117,155,0.9)");
-      s.text("head " + (k + 1), bx + 32, y, on ? C.parch : "rgba(216,201,164,0.5)", 13);
+    // the heads: a trunk that branches into K outputs, only the active one lit; on a phone it would hide the ring
+    if (s.w >= 560) {
+      const bx = s.w - 130, by = 58;
+      o.fillStyle = "rgba(11,16,27,0.8)"; o.fillRect(bx - 106, by - 20, 222, K * 22 + 18);
+      s.text("policy", bx - 46, by + (K - 1) * 11, C.parch, 13, "right"); s.dot(bx - 36, by + (K - 1) * 11, 4, C.parch);
+      for (let k = 0; k < K; k++) {
+        const y = by + k * 22, on = k === h;
+        s.line(bx - 36, by + (K - 1) * 11, bx + 20, y, on ? C.coral : "rgba(114,117,155,0.7)", on ? 2 : 1);
+        s.dot(bx + 20, y, on ? 5 : 3.5, on ? C.coral : "rgba(114,117,155,0.9)");
+        s.text("head " + (k + 1), bx + 32, y, on ? C.parch : "rgba(216,201,164,0.5)", 13);
+      }
     }
     const cross = s.project(new THREE.Vector3(0, 0.34 + 0.2 * Math.sin(0.6), 0));
     s.dot(cross.x, cross.y, 8, null, "rgba(216,201,164,0.9)"); s.text("same place, twice", cross.x + 14, cross.y - 12, C.parch, 11);

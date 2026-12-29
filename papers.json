@@ -23,6 +23,11 @@ sitemap: false
       "paper_url": {{ p.paper_link | jsonify }},
       "pdf_url": {{ p.pdf_link | jsonify }},
       "code_url": {{ p.code_link | jsonify }},
+      {%- assign pack = nil %}{% for k in site.data.packages %}{% if k.papers contains p.slug %}{% assign pack = k %}{% endif %}{% endfor %}
+      "package": {{ pack.name | jsonify }},
+      "package_install": {{ pack.install | jsonify }},
+      "package_repository": {{ pack.repo | jsonify }},
+      "package_guide": {{ pack.guide | absolute_url | jsonify }},
       "project_url": {{ p.project_link | jsonify }},
       "summary": {{ p.description | jsonify }},
       "abstract": {{ p.abstract | jsonify }},

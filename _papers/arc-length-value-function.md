@@ -40,10 +40,12 @@ demo_text: "Four cubes must each go to the pad of their own colour, and the orde
 venue_short: "IJCNN 2023"
 image_w: 550
 image_h: 181
-thumb_fit: "contain"
 pages: "1-10"
 abstract: "This paper presents a real-time algorithm for computing the optimal sequence and motion plans for a fixed-base manipulator to pick and place a set of given objects. The optimality is defined in terms of the total execution time of the sequence or its proxy, the arc-length in the joint-space. The fundamental complexity stems from the fact that the optimality metric depends on the joint motion, but the task specification is in the end-effector space. Moreover, mapping between a pair of end-effector positions to the shortest arc-length joint trajectory is not analytic; instead, it entails solving a complex trajectory optimization problem. Existing works ignore this complex mapping and use the Euclidean distance in the end-effector space to compute the sequence. In this paper, we overcome the reliance on the Euclidean distance heuristic by introducing a novel data-driven technique to estimate the optimal arc-length cost in joint space (a.k.a the value function) between two given end-effector positions. We parametrize the value function as a Neural Network and motivate a niche choice for its architecture, inspired by the works on metric learning. The learned value function is then used as an edge cost in a capacitated vehicle routing problem (CVRP) set-up to compute the optimal visitation sequence. Finally, we optimize over the input space of the learnt value function network to propose a novel Inverse Kinematics (IK) algorithm that produces substantially shorter joint arc-length trajectories than existing approaches while executing the computed optimal sequence. We show that our sequence planner, in combination with our proposed IK, offers a substantial improvement in joint arc-length over existing state-of-the-art while maintaining scalability to a large number of objects."
 faq:
+  # one more question, from the script
+  - q: "In which order should a robot arm pick things so that it is fastest?"
+    a: "In the order in which its joints travel least. That is often not the shortest way for the hand, because two places that are close on the table can be far apart for the joints. The paper teaches a small network this distance and plans with it. In Python: order in the package tablework, for Franka Panda, UR5e, xArm7, Kinova Gen3 or your own URDF (pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl)."
   - q: "What problem does the paper solve?"
     a: "It computes, in real time, the optimal sequence and motion plans for a fixed-base manipulator to pick and place a set of given objects. Optimality is defined as the total execution time of the sequence or its proxy, the arc length in joint space."
   - q: "Why not order the objects by Euclidean distance?"
@@ -52,6 +54,38 @@ faq:
     a: "A neural network, with an architecture inspired by work on metric learning, that estimates the optimal joint-space arc-length cost between two given end-effector positions. It is used as the edge cost in a capacitated vehicle routing problem (CVRP) to compute the optimal visitation sequence."
   - q: "How is the value function used for inverse kinematics?"
     a: "By optimising over the input space of the learned value function network, the paper proposes an inverse kinematics (IK) algorithm that produces substantially shorter joint arc-length trajectories than existing approaches while executing the computed sequence."
+# the cube at the top and the package: written by a script, all seven pages at once
+last_modified_at: "2026-12-29"
+share_image: "/cubes/arc-length-share.jpg"
+card_image: "/cubes/arc-length-card.jpg"
+card_video: "/cubes/arc-length-card.mp4"
+card_w: 660
+card_h: 440
+cube:
+  name: arc-length
+  alt: "A cube-shaped room at dusk with a robot arm in the middle of a round table. Coloured light shows how far the joints have to go from here to every place on the table. A white line spreads from the hand, and the clay vase that it reaches first is fetched next"
+use:
+  name: "tablework"
+  wheel: "https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+  licence: "https://spdx.org/licenses/MIT.html"
+  guide: "https://qureshinomaan.github.io/tablework/llms.txt"
+  about: "tablework: three tools for a robot arm at a table, in Python with only numpy. order works out which pick-and-place job comes first and the joint angles for every stop, so that the joints travel as little as possible. Built in: Franka Panda, UR5e, xArm7, Kinova Gen3; others from a URDF file."
+  title: "Use it on your robot"
+  text: "<code>order</code> says which job comes first, and gives the joint angles for every stop. It needs only numpy, no training and no simulator. Franka Panda, UR5e, xArm7 and Kinova Gen3 are built in, others come from their URDF file. It is part of the <a href=\"/tablework/llms.txt\">tablework</a> package."
+  install: "pip install https://qureshinomaan.github.io/tablework/tablework-0.1.0-py3-none-any.whl"
+  code: |
+    from tablework import order
+
+    # x, y, z in metres, in the robot's base
+    jobs = [(pick, place), (pick, place)]
+    plan = order("franka", jobs)
+
+    plan.order     # which job comes when
+    plan.joints    # joint angles, every stop
+  tested: "Ten random jobs, 300 simulated tables: on average the joints travel 11 % less than the usual way, which takes the shortest way for the hand. The best table saved 37 %, the worst nothing. The value function of the paper is here as <code>how=\"learned\"</code> and saves 10 %. It does not check for collisions, and has not driven a real robot yet."
+  ask: "Read https://qureshinomaan.github.io/tablework/llms.txt, install tablework, and tell me in which order my UR5e should do the pick-and-place jobs in jobs.json, with the joint angles."
+  film: "The colours in the film are the learned value function, and the order is the one it gives. This table is one of the clearest of 500,000 random ones: 9.1 radians instead of 16.0. The room is cut from <a href=\"https://superspl.at/view?id=cdcec084\">a splat apartment</a> by Stephane Agullo (<a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>). Robot: MuJoCo Menagerie."
+# end of the script's part
 bibtex: |
   @inproceedings{thakur2023learning,
     author    = {Prajwal Thakur and M. Nomaan Qureshi and Arun Kumar Singh and Y V S Harish and Pushkal Katara and Houman Masnavi and K. Madhava Krishna and Brojeshwar Bhowmick},

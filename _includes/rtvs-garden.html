@@ -6,6 +6,27 @@
     "@sparkjsdev/spark": "{{ '/js/vendor/spark/spark.module.min.js' | relative_url }}"
 } }
 </script>
+{%- assign k = site.data.packages | where: "name", "rtvs" | first %}
+<h2 id="package">Use it on your robot</h2>
+<p><code>rtvs</code> is a small Python package with everything around the controller. The three rooms at the top show what it does:</p>
+<dl class="trio-steps">
+  <div><dt>calibrate</dt><dd>Six small moves, and it knows how the camera sits on the robot. No printed board.</dd></div>
+  <div><dt>Flow</dt><dd>Optical flow, without a graphics card. The colour of the light says which way things still have to go.</dd></div>
+  <div><dt>Servo</dt><dd>The robot moves until its camera sees the goal, the golden frame.</dd></div>
+</dl>
+<div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-get">Copy</button><pre><code id="code-get">{{ k.install | escape }}</code></pre></div>
+<div class="cite-box"><button class="pill copy-btn" type="button" data-copy="code-pkg">Copy</button><pre><code id="code-pkg">from rtvs import Servo, calibrate
+
+# which way does the camera go when the robot moves?
+setup = calibrate(move, look)
+
+# go where this picture was taken
+servo = Servo(goal_picture, setup)
+while not servo.done:
+    send_speeds(servo(look()))</code></pre></div>
+<p>You write two functions: <code>look()</code> returns the camera's picture, <code>move(step)</code> moves the robot by a small step. It needs no depth camera and no training. <code>rtvs demo</code> shows it in a practice room, without a robot. It has been tested in simulation, not on a real robot yet. {% if k.repo %}<a href="{{ k.repo }}">Code and guide on GitHub</a>{% else %}<a href="{{ k.guide | relative_url }}">The whole guide</a>, for people and agents{% endif %}.</p>
+<p class="fine">In the film, the arm and the drone move as the package told them to, played faster; the dog circles its goal on a fixed path. The rooms are cut from <a href="https://superspl.at/view?id=cdcec084">a splat apartment</a> by Stephane Agullo (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and from the garden of the Mip-NeRF 360 dataset (Barron et al., CVPR 2022), with a painted sky. Robots: MuJoCo Menagerie.</p>
+
 <h2 id="visual">See the flow, and the matrix that moves it</h2>
 <p>You are looking through a robot's camera in a real garden. Colour shows the optical flow still left between this view and the goal view: hue is its direction, strength is its size. RTVS turns that flow into a camera velocity, and the garden's real colours return as the camera arrives.</p>
 <div id="sim"><section class="lab" id="rtvs-lab" aria-label="Interactive visual servoing scene" data-poster="{{ '/images/rtvs-garden.jpg' | relative_url }}"><noscript><p class="sim-fallback">This visual needs JavaScript. The text on this page covers the same ideas.</p></noscript></section></div>
@@ -25,8 +46,8 @@
 </div>
 <p>Measured in the Habitat simulator on eight indoor scenes (Tables II and III of the paper).</p>
 
-<h2 id="use">Use it, or let your agent use it</h2>
-<p>The controller is one small file in Python or JavaScript. Give it optical flow and depth, and it returns a six-number camera velocity. AI agents can also run this page directly: the scene is on <code>window.rtvs</code> and offered as WebMCP tools. The full guide for agents is in <a href="{{ '/rtvs/llms.txt' | relative_url }}">/rtvs/llms.txt</a>.</p>
+<h2 id="use">Just the controller, or let your agent drive</h2>
+<p>For a robot, take <a href="#package">the package</a>. To learn or to try things out, the controller alone is one small file in Python or JavaScript: give it optical flow and depth, and it returns a six-number camera velocity. AI agents can also run this page directly: the scene is on <code>window.rtvs</code> and offered as WebMCP tools. The full guide for agents is in <a href="{{ '/rtvs/llms.txt' | relative_url }}">/rtvs/llms.txt</a>.</p>
 <div class="use">
   <div class="use-tabs" role="tablist" aria-label="Ways to use RTVS">
     <button type="button" role="tab" aria-selected="true" aria-controls="use-py" id="tab-py">Python</button><button type="button" role="tab" aria-selected="false" aria-controls="use-js" id="tab-js" tabindex="-1">JavaScript</button><button type="button" role="tab" aria-selected="false" aria-controls="use-page" id="tab-page" tabindex="-1">On this page</button><button type="button" role="tab" aria-selected="false" aria-controls="use-cite" id="tab-cite" tabindex="-1">Cite</button>
@@ -59,4 +80,7 @@ rtvs.probe(0.6, 0.5);                                   // depth and L(Z) at one
 </script>
 <script type="application/ld+json">
 { "@context": "https://schema.org", "@type": "SoftwareSourceCode", "@id": "{{ page.url | absolute_url }}#code", "name": "rtvs: visual servoing from optical flow in one file", "description": "One-file Python and JavaScript versions of the RTVS visual servoing controller, with the interaction matrix, a least-squares baseline and a practice environment.", "programmingLanguage": ["Python", "JavaScript"], "license": "https://spdx.org/licenses/MIT.html", "url": "{{ page.url | absolute_url }}#use", "downloadUrl": ["{{ '/rtvs/rtvs.py' | absolute_url }}", "{{ '/rtvs/rtvs.js' | absolute_url }}"], "author": { "@id": "{{ '/' | absolute_url }}#person" }, "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "keywords": "visual servoing, interaction matrix, image Jacobian, optical flow, model predictive control" }
+</script>
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "SoftwareSourceCode", "@id": "{{ page.url | absolute_url }}#package", "name": "rtvs", "description": "Python package for visual servoing: finds out how the camera sits on the robot from six small moves, includes optical flow (NeuFlow v2, RAFT on request) and the RTVS controller, and moves a robot until its camera sees a goal picture. No GPU, depth camera or printed board needed.", "programmingLanguage": "Python", "license": "https://spdx.org/licenses/MIT.html", "url": "{{ page.url | absolute_url }}#package", {% if k.repo %}"codeRepository": "{{ k.repo }}"{% else %}"downloadUrl": "{{ '/rtvs/rtvs-0.1.0-py3-none-any.whl' | absolute_url }}"{% endif %}, "image": "{{ '/images/rtvs-share.jpg' | absolute_url }}", "author": { "@id": "{{ '/' | absolute_url }}#person" }, "citation": { "@id": "{{ page.url | absolute_url }}#article" }, "keywords": "visual servoing, hand-eye calibration, eye-in-hand camera, camera calibration, optical flow, image-based visual servoing, IBVS, robot arm, drone" }
 </script>

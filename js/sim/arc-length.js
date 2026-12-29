@@ -87,9 +87,10 @@ mount((s) => {
     const o = s.o, P = plans[which], Q = plans[1 - which];
     P.order.forEach((ci, n) => s.label(String(n + 1), picks[ci].clone().setY(0.1), C.parch, -4));
     // the motion score: one lane per joint, x = accumulated joint-space arc length
-    const px = Math.round(s.w * 0.69), pw = s.w - px - 16, py = 58, ph = s.h - py - 70, maxL = Math.max(P.len, Q.len), lane = ph / 3, names = ["base", "shoulder", "elbow"];
-    o.fillStyle = "rgba(11,16,27,0.94)"; o.fillRect(px - 12, py - 30, pw + 24, ph + 82);
-    s.text("MOTION SCORE", px, py - 16, C.parch, 10.5, "left", "700"); 
+    const small = s.w < 560;                                       // a phone: only the two sums, there is no room for the lanes
+    const px = Math.round(s.w * (small ? 0.6 : 0.69)), pw = s.w - px - 16, py = small ? s.h - 58 : 58, ph = s.h - py - 70, maxL = Math.max(P.len, Q.len), lane = ph / 3, names = ["base", "shoulder", "elbow"];
+    o.fillStyle = "rgba(11,16,27,0.94)"; o.fillRect(px - 12, small ? s.h - 78 : py - 30, pw + 24, small ? 74 : ph + 82);
+    s.text(small ? "JOINT TRAVEL" : "MOTION SCORE", px, small ? s.h - 62 : py - 16, C.parch, 10.5, "left", "700"); 
     const draw = (plan, color, lw) => {
       for (let j = 0; j < 3; j++) {
         o.beginPath(); let first = true;
@@ -97,17 +98,19 @@ mount((s) => {
         o.strokeStyle = color; o.lineWidth = lw; o.lineJoin = "round"; o.stroke();
       }
     };
+    if (!small) {
     for (let j = 0; j < 3; j++) { const y = py + j * lane; s.line(px, y + lane / 2, px + pw, y + lane / 2, "rgba(216,201,164,0.14)", 1); s.text(names[j], px, y + 10, "rgba(216,201,164,0.8)", 12); }
     draw(Q, "rgba(114,117,155,0.45)", 1); draw(P, C.mint, 2);
     const hx = px + (run ? run.s : 0) / maxL * pw; s.line(hx, py, hx, py + ph, C.amber, 2); s.dot(hx, py, 4, C.amber);
     s.line(px + P.len / maxL * pw, py, px + P.len / maxL * pw, py + ph, "rgba(145,198,186,0.6)", 1, [3, 3]);
+    }
     // the two measures of distance
-    const by = py + ph + 14;
+    const by = small ? s.h - 40 : py + ph + 14;
     plans.forEach((pl, i) => {
       const on = i === which, y = by + i * 18;
       s.dot(px + 4, y, 3.5, on ? C.mint : "rgba(114,117,155,0.9)");
-      s.text(i ? "joint-shortest" : "gripper-shortest", px + 14, y, on ? C.parch : "rgba(216,201,164,0.55)", 11);
-      s.text(pl.cart.toFixed(1) + " m, " + pl.len.toFixed(1) + " rad", px + pw, y, on ? C.parch : "rgba(216,201,164,0.55)", 11, "right");
+      s.text(small ? (i ? "joint" : "gripper") : i ? "joint-shortest" : "gripper-shortest", px + (small ? 10 : 14), y, on ? C.parch : "rgba(216,201,164,0.55)", 11);
+      s.text((small ? "" : pl.cart.toFixed(1) + " m, ") + pl.len.toFixed(1) + " rad", px + pw, y, on ? C.parch : "rgba(216,201,164,0.55)", 11, "right");
     });
     const same = plans[0].order.join() === plans[1].order.join(), d = plans[0].len - plans[1].len;
     s.hud("picking order <b>" + P.order.map((i) => i + 1).join(" → ") + "</b>" + (same || d < 0.05 ? " · both criteria cost the joints the same for this layout" : " · the shortest gripper path costs the joints <i>" + d.toFixed(1) + " rad more</i>") + "<br>drag the cubes to change the problem");

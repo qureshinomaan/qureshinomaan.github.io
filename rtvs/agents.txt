@@ -1,0 +1,194 @@
+# rtvs: visual servoing that is easy to set up
+
+> Move a robot until its camera sees the picture you want. First the package finds out by itself how the camera sits on the robot, from six small moves and without a printed board. Optical flow and the RTVS controller (IROS 2021) are included. Runs without a graphics card, and needs no training and no depth camera. Two more tools build on it: `Avoid` flies a drone with one camera around what stands in its way (CASE 2022), and `Imagine` goes where you say, by pictures that an image model draws of the way (IROS 2024). By M. Nomaan Qureshi.
+
+What do you want to do?
+
+- "Move the arm until the camera sees this picture": sections 2 and 3, `Servo`.
+- "My camera is mounted somehow; which way does it go when the robot moves?": sections 2 and 3, `calibrate`.
+- "Fly to a place without hitting the buildings, with one camera": section 4, `Avoid`.
+- "Go to the red mug" with an image model at hand, or "make training data for one": section 5, `Imagine`.
+
+## 1. Install (once, about a minute)
+
+```
+pip install "rtvs[all] @ https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl"
+rtvs check
+```
+
+`rtvs check` ends with `"ok": true` when everything works. On the robot's own computer `pip install https://qureshinomaan.github.io/rtvs/rtvs-0.1.0-py3-none-any.whl` is enough; `[all]` adds the practice room, a photo-like apartment made of Gaussian splats. If `rtvs` is not found, use `python -m rtvs`.
+
+See it work without a robot (about a minute each):
+
+```
+rtvs demo                    # an arm with a crooked camera is calibrated, then finds its goal: demo.gif
+rtvs demo city               # a drone finds its way between high-rises: city.gif
+rtvs demo words              # "go to the television": words.gif
+```
+
+## 2. With a robot, from Python
+
+You write two small functions for your robot. Everything else is here.
+
+```python
+from rtvs import Servo, calibrate
+
+def look():            # the camera's picture now: numpy array, height x width x 3, RGB
+    ...
+def move(step):        # move by step = [x, y, z, rx, ry, rz] (metres, radians) and wait until still,
+    ...                # in the same directions in which the robot takes speeds
+
+setup = calibrate(move, look)          # small steps: 3 to 6 cm and 4 degrees, then one 25 degree turn as a check
+print(setup)                           # read this: it says in words which way the camera goes for each command
+setup.save("robot.json")               # later: Setup.load("robot.json")
+
+servo = Servo(goal_picture, setup, top=(0.05, 0.2))      # at most 5 cm/s and 0.2 rad/s
+while not servo.done:
+    send_speeds(servo(look()))         # [x, y, z, rx, ry, rz], m/s and rad/s, in the robot's own directions
+send_speeds([0] * 6)
+```
+
+Two helpers write `move` for you:
+
+- `by_speed(send)` for robots that only take speeds.
+- `by_pose(get, go)` for robots that take a target place: `get()` returns the hand's place in the base (4 x 4), `go(place)` moves there and waits.
+
+If the robot counts its speeds in its base's directions (UR `speedl`, Franka Cartesian velocities), also pass `pose=` to `calibrate` (the function) and to `servo(...)` (the 4 x 4 now). The calibration finds out which kind your robot is and says so.
+
+**Before the first run on hardware:** keep the emergency stop in reach, start with low speeds, and look at `print(setup)`: does the camera really go the way it says? This package has been tested in simulation; it has no collision checks.
+
+## 3. From the command line, one step at a time
+
+Every command ends with one line of JSON. `"ok": false` comes with an `error` that says what to change.
+
+```
+rtvs directions moves/ --frame tool --out robot.json
+```
+
+`moves/` holds `home.png` and the pictures after one step from there: `x.png`, `y.png`, `z.png` (3 cm along each axis) and `rx.png`, `ry.png`, `rz.png` (4 degrees around each). Other sizes: `--shift 0.05 --degrees 6`. `--frame tool` if the robot's directions turn with its hand, `--frame base` if they stay.
+
+```
+rtvs step --now now.png --goal goal.png --setup robot.json --memory run.npz --dt 0.5
+```
+
+answers with what to send now:
+
+```
+{"ok": true, "send": [0.012, -0.031, 0.004, 0.02, 0.0, -0.11], "pixels to go": 41.2, "trust": 0.93, "done": false}
+```
+
+Send it for `--dt` seconds, take a new picture, ask again. Use one `--memory` file per goal. Stop when `done` is true. If `trust` is below 0.3, the goal is probably not in sight: do not move.
+
+## 4. A drone around obstacles: `Avoid`
+
+Give it the camera's picture and where the goal is; it answers with six speeds. No depth camera, no map, nothing trained. How far away things are is read off the optical flow. On what stands in the line to the goal it draws the flow that would push it aside, and flies so that this flow comes true.
+
+```python
+import numpy as np
+from rtvs import Avoid, Camera, toward
+
+avoid = Avoid(Camera.from_fov((640, 480), 80), top=(8, 0.6), dt=0.2, room=4)      # 8 m/s, 0.6 rad/s, a picture every 0.2 s, 4 m distance
+while True:
+    goal = toward(here, there, heading)           # here, there: north, east, down in metres; heading in degrees
+    if np.linalg.norm(goal) < 3:
+        break
+    v = avoid(look(), goal, speeds)               # speeds: how the drone really moves, from its own estimate; leave out if unknown
+    send_speeds(v)                                # [right, down, ahead, 0, 0, turn right], m/s and rad/s, seen from the camera
+```
+
+- The camera looks ahead and stays level (gimbal, or correct the picture). `goal` is seen from the camera: metres to the right, below, ahead.
+- Hovering shows no distances, so it starts gently and speeds up once it has moved a little.
+- Your own obstacle detector: `Avoid(camera, find=my_network)`, a function picture -> True where the obstacle is, as in the paper.
+- `avoid.way` says "left", "right" or None, `avoid.near` how many metres away the thing in the way is, `avoid.drawing()` shows it.
+- One step from the command line: `rtvs avoid --now now.png --goal=12,0,80 --fov 80 --memory flight.npz` answers `{"ok": true, "send": [...], "way": "left", "metres to it": 34.1, ...}`. Give the true speeds with `--moved=...` if you know them.
+- How often it gets there: in 59 of 60 simulated cities that it had never seen, at up to 8 m/s, and without a crash; the 60th took too long. Without `speeds`, going by its own commands: 50 of 60, with 9 crashes. So give it the true speeds.
+- It does not see blank walls and thin things like wires, and it flies at one height. Try it in a simulator first, and keep a pilot who can take over.
+
+## 5. Go where the words say: `Imagine`
+
+An image model draws what the camera will see a little later on the way to what the words name. The robot moves until the camera sees that. Then the model draws again from there. When it draws what the camera already sees, the robot has arrived.
+
+```python
+from rtvs import Imagine, Setup
+
+def draw(picture, words):          # any image editing model: takes and returns height x width x 3, RGB
+    ...
+
+robot = Imagine(draw, Setup.load("robot.json"), top=(0.05, 0.2))
+while not robot.done:
+    send_speeds(robot(look(), "go to the red mug"))
+print(robot.arrived, robot.why)
+```
+
+- The robot stands still while the model draws. Every picture is checked before the robot follows it; pictures that no camera could see from there are drawn again, up to three times.
+- You have an image tool yourself (many agents do)? Then you are the model: take `now.png`, let your tool draw the view a little further on the way ("the same scene, from 20 cm closer to the red mug"), ask `rtvs possible --now now.png --drawn drawn.png --fov 60`, and if it says `"use it": true`, go there with `rtvs step --goal drawn.png ...` (section 3). Repeat from the new place.
+- A model of Hugging Face diffusers: `draw = from_diffusers(pipe, size=256, num_inference_steps=100, image_guidance_scale=1.5, guidance_scale=7.5)`; these are the settings of the paper, for InstructPix2Pix.
+- General image models have not learned how a robot's view changes. The paper trained InstructPix2Pix on pairs of pictures from recorded runs, 9 pictures apart. `rtvs pairs runs/ --out pairs --size 256` makes such pairs from your recordings (one folder of pictures per run, and the words in `words.txt`), in the layout that diffusers' `train_instruct_pix2pix.py` reads.
+- The gripper is yours to open and close; `Imagine` only moves the camera.
+- How well the loop works: in the practice apartment, whose room draws the pictures and spoils them a little (coarse, bent, off in colour, with a wrong piece), it arrived in 8 of 8 runs, at seven places and from 0.8 to 1.5 m away, after 4 to 6 pictures and typically 2 cm and 1 degree off. With a real image model it is as good as the model. `Imagine` does not look out for furniture.
+- This package brings no image model, and the paper's trained one is not public as far as we know.
+
+## 6. All tools
+
+| what you need | command | in Python |
+| --- | --- | --- |
+| how the camera sits on the robot, no board | `rtvs directions FOLDER` | `calibrate(move, look)` or `solve(before, after, steps)` |
+| the same, exact to a millimetre, with a printed board | `rtvs mount FOLDER --poses poses.json --camera camera.json` | `mount(pictures, poses, board, camera)` |
+| a fixed camera that watches the robot | add `--fixed` | `mount(..., fixed=True)` |
+| the camera's own numbers (focal length, lens distortion) | `rtvs lens PICTURES --square 0.03` | `lens(pictures, Board(square=0.03))` |
+| a board to print, exact to scale | `rtvs board --out board.pdf` | `Board(square=0.03).sheet("board.pdf")` |
+| optical flow between two pictures | `rtvs flow A.png B.png --out flow.png` | `Flow()(a, b)` |
+| what to send to the robot now | `rtvs step ...` | `Servo(goal, setup)(picture)` |
+| speeds for a drone, around obstacles | `rtvs avoid ...` | `Avoid(camera)(picture, goal)` |
+| can this drawn picture be reached? | `rtvs possible --now A.png --drawn B.png` | `possible(now, drawn, camera)` |
+| training pairs for an image model | `rtvs pairs RUNS` | `pairs([(pictures, words), ...])` |
+| a fair race between methods | `rtvs bench` | `rtvs.bench.bench({...})` |
+
+## 7. Which method, which optical flow?
+
+- `rtvs` (default): no depth camera, no training. Learns while it moves. Set as in the paper: `method=RTVS(learn=1, careful=False)`.
+- `flow`: the textbook law on dense optical flow. Give it a depth camera's picture: `servo(picture, depth=depth)`, in metres, or whole numbers in millimetres.
+- `classic`: the textbook law on SIFT keypoints. Same.
+- Yours: any function of a `View` that returns six camera speeds.
+
+Optical flow comes with the package (NeuFlow v2) and needs nothing else. For RAFT: `pip install torch torchvision`, then `Servo(goal, setup, flow="raft")` or `--flow raft`. It is as exact and needs a graphics card to keep up. Any function `(a, b) -> flow` works too.
+
+```python
+def mine(view):
+    view.now, view.goal, view.before      # pictures
+    view.flow                             # where each pixel of `now` is in `goal` (H, W, 2)
+    view.camera, view.depth               # focal length and so on; metres, or None
+    return [0, 0, 0.05, 0, 0, 0]          # camera speeds: x right, y down, z ahead, then turns; m/s and rad/s
+
+Servo(goal, setup, method=mine)
+```
+
+To race it against the others from the same 36 starts in the apartment:
+
+```
+rtvs bench --method mine.py:mine --method rtvs
+```
+
+## 8. If something looks wrong
+
+- "the picture hardly moved": the robot did not move, the picture was taken too early, or everything is far away. Use larger steps.
+- "too little of the picture could be followed": more light, more texture, or smaller steps.
+- "the robot seems to count angles in degrees": convert before sending.
+- A mirrored picture, a swapped sign or swapped axes are found and corrected, and `print(setup)` says so.
+- The robot's gripper is in the picture: the calibration finds it and leaves it out. Without a calibration, or if the gripper moves, pass `ignore=` to `Servo` (True where the gripper is). Otherwise the textbook methods can get stuck.
+- The camera wobbles near the goal: lower `top`, or tell the true time between pictures with `dt`.
+- It goes the wrong way from the start: the robot was turned differently when it was calibrated. Pass `pose=`.
+
+## 9. Cite
+
+`rtvs cite` prints the BibTeX. If you use the RTVS controller or this package:
+
+M. N. Qureshi, P. Katara, A. Gupta, H. Pandya, Y. V. S. Harish, A. Sanchawala, G. Kumar, B. Bhowmick, K. M. Krishna, "RTVS: A Lightweight Differentiable MPC Framework for Real-Time Visual Servoing", IROS 2021, https://doi.org/10.1109/IROS51168.2021.9636290
+
+For `Avoid`:
+
+H. K. Sankhla, M. N. Qureshi, S. Narayanan V., V. Mittal, G. Gupta, H. Pandya, K. M. Krishna, "Flow Synthesis Based Visual Servoing Frameworks for Monocular Obstacle Avoidance Amidst High-Rises", CASE 2022, https://doi.org/10.1109/CASE49997.2022.9926593
+
+For `Imagine`, `possible` and `pairs`:
+
+P. Pathre, G. Gupta, M. N. Qureshi, M. Brunda, S. Brahmbhatt, K. M. Krishna, "Imagine2Servo: Intelligent Visual Servoing with Diffusion-Driven Goal Generation for Robotic Tasks", IROS 2024, https://doi.org/10.1109/IROS58592.2024.10802688

@@ -19,11 +19,31 @@
 {%- if p.code_link %}
 - Code: {{ p.code_link }}
 {%- endif %}
+{%- for k in site.data.packages %}{% if k.papers contains p.slug %}
+- Package: {{ k.name }}, `{{ k.install }}`, guide for agents: {{ k.guide | absolute_url }}
+{%- endif %}{% endfor %}
 
 ## In the author's words
 
 {{ p.tldr | strip }}
-{% if p.abstract %}
+{% if p.use %}
+## {{ p.use.title }}
+
+{{ p.use.text | strip_html }}
+{% if p.use.install %}
+```
+{{ p.use.install | strip }}
+```
+{% endif %}{% if p.use.code %}
+```python
+{{ p.use.code | strip }}
+```
+{% endif %}
+{{ p.use.tested | strip_html }}
+
+{% if p.use.repo %}- Repository: {{ p.use.repo }}
+{% endif %}- Guide for agents: {{ p.use.guide }}
+{% endif %}{% if p.abstract %}
 ## Abstract
 
 {{ p.abstract | strip }}

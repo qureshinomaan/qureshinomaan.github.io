@@ -166,8 +166,11 @@ mount((s) => {
     const stuck = jam >= 2, tc = "rgba(11,16,27,0.85)";
     s.text("PLANNER", 22, 22, tc, 10.5, "left", "700"); s.text(usePlanner ? (way.length > 1 ? "A* route around the clutter, " + (way.length - 1) + (way.length > 2 ? " waypoints" : " waypoint") : "a straight line is free") : "off: strike straight at the destination", 92, 22, tc, 11.5);
     s.text("CONTROLLER", 22, 40, tc, 10.5, "left", "700"); s.text(state === "grasp" ? "object delivered" : stuck ? "striking, but the clutter keeps deflecting the object" : state === "approach" ? "lining up behind the object" : state === "strike" ? "strike" : "object sliding toward " + (wi < way.length - 1 ? "waypoint " + (wi + 1) : "the destination"), 112, 40, stuck ? "#b3261e" : tc, 11.5);
-    s.text(strikes + (strikes === 1 ? " strike" : " strikes"), s.w - 22, 22, tc, 11.5, "right");
-    s.text(bumps + (bumps === 1 ? " collision with clutter" : " collisions with clutter"), s.w - 22, 40, bumps ? "#b3261e" : tc, 11.5, "right");
+    if (s.w < 560) s.text(strikes + (strikes === 1 ? " strike, " : " strikes, ") + bumps + (bumps === 1 ? " collision" : " collisions"), s.w - 14, s.h - 14, bumps ? "#b3261e" : tc, 11.5, "right");      // a phone: below the table
+    else {
+      s.text(strikes + (strikes === 1 ? " strike" : " strikes"), s.w - 22, 22, tc, 11.5, "right");
+      s.text(bumps + (bumps === 1 ? " collision with clutter" : " collisions with clutter"), s.w - 22, 40, bumps ? "#b3261e" : tc, 11.5, "right");
+    }
     s.hud("");
   }
   s.choice(["Controller only", "Planner + controller"], 1, (i) => { usePlanner = i === 1; replan(); });
